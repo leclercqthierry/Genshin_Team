@@ -54,8 +54,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 validator.validatePattern(
                     "nickname",
                     nickname,
-                    "^\\w{4,}$",
-                    "Votre pseudo doit contenir au moins 4 caractères alphanumériques sans espaces ni caractères spéciaux (sauf underscore)!.",
+                    "^\\w{4,20}$",
+                    "Votre pseudo: entre 4 et 20 caractères alphanumériques sans espaces ni accents ou caractères spéciaux (sauf underscore)!.",
                 );
                 break;
 
@@ -75,8 +75,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 validator.validatePattern(
                     "password",
                     password,
-                    "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&]).{12,}$",
-                    "'Le mot de passe doit contenir au moins un nombre, une lettre majuscule, une minuscule, un caractère spécial et comporter au moins 12 caractères'",
+                    "/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{12,60}$/",
+                    "'Le mot de passe doit contenir au moins un nombre, une lettre majuscule, une minuscule, un caractère spécial et comporter au moins 12 caractères (60 max).'",
                 );
                 break;
 

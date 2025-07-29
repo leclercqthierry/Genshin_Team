@@ -11,7 +11,7 @@ use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Traits\HandleFormValidation;
 use GenshinTeam\Utils\ErrorPresenterInterface;
 use GenshinTeam\Utils\PhpMailerSender;
-use GenshinTeam\Validation\Validator;
+use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -137,7 +137,7 @@ class ResetPasswordController extends AbstractController
         $password        = $this->getPostString('password');
         $confirmPassword = $this->getPostString('confirm-password');
 
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->validateRequired('password', $password, 'Le mot de passe est requis.');
         $validator->validateRequired('confirm-password', $confirmPassword, 'La confirmation est requise.');
         $validator->validateMatch('password', $password, $confirmPassword, 'Les mots de passe ne correspondent pas.');

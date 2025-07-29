@@ -3,7 +3,6 @@ declare (strict_types = 1);
 
 use GenshinTeam\Connexion\Database;
 use GenshinTeam\Controllers\ObtainingController;
-use GenshinTeam\Models\Obtaining;
 use GenshinTeam\Models\ObtainingModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
@@ -135,6 +134,20 @@ class ObtainingControllerTest extends ObtainingControllerTestCase
     public function testHandleAddValidationFailureWithObtainingTooShort(): void
     {
         $this->assertInvalidObtainingInput('T', ' 4 caractères minimum.');
+    }
+
+    /**
+     * Teste le scénario où une validation échoue lors de l'ajout d'un moyen d'obtention trop long.
+     *
+     * Ce test vérifie que :
+     * - Une entrée invalide déclenche une erreur de validation.
+     * - L'erreur est bien enregistrée via `getErrors()`.
+     * - Le formulaire est réaffiché.
+     * - Les données invalides sont conservées via `getOld()`.
+     */
+    public function testHandleAddValidationFailureWithObtainingTooLong(): void
+    {
+        $this->assertInvalidObtainingInput('TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT', ' 50 caractères maximum.');
     }
 
     /**

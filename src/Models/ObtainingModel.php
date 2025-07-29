@@ -1,4 +1,7 @@
 <?php
+
+declare (strict_types = 1);
+
 namespace GenshinTeam\Models;
 
 /**
@@ -21,7 +24,7 @@ class ObtainingModel extends AbstractCrudModel
     protected string $idField = 'id_obtaining';
 
     /**
-     * @var string Nom du champ représentant le nom de l’obtention.
+     * @var string[] Liste de champs autorisés
      */
-    protected string $nameField = 'name';
+    public const ALLOWED_FIELDS = ['id_obtaining', 'name'];
 }

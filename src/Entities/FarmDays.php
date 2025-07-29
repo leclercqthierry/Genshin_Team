@@ -26,6 +26,8 @@ class FarmDays
      */
     private string $daysString;
 
+    private const MAX_LENGTH = 51;
+
     /**
      * Jours de farm valides.
      *
@@ -45,9 +47,14 @@ class FarmDays
         $this->id = $id;
 
         if (! $this->areDaysValid($daysList)) {
-            throw new \InvalidArgumentException('Jours de farm invalides');
+            throw new \InvalidArgumentException('Jours de farm invalides !');
         }
 
+        $daysString = implode('/', $daysList);
+        if (strlen($daysString) > self::MAX_LENGTH) {
+            throw new \InvalidArgumentException('Jours de farm obtenu trop long !');
+
+        }
         $this->daysString = implode('/', $daysList);
 
     }
@@ -124,12 +131,16 @@ class FarmDays
      */
     public function setDays(string $days): void
     {
-        $daysArray = explode('/', $days);
-        if (! $this->areDaysValid($daysArray)) {
-            throw new \InvalidArgumentException('Jours de farm invalides');
+        if (strlen($days) > self::MAX_LENGTH) {
+            throw new \InvalidArgumentException('Jours de farm obtenu trop long !');
         }
 
-        $this->daysString = implode('/', $daysArray);
+        $daysArray = explode('/', $days);
+        if (! $this->areDaysValid($daysArray)) {
+            throw new \InvalidArgumentException('Jours de farm invalides !');
+        }
+
+        $this->daysString = $days;
     }
 
     /**

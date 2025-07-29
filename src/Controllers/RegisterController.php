@@ -9,7 +9,7 @@ use GenshinTeam\Models\UserModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Utils\ErrorPresenterInterface;
-use GenshinTeam\Validation\Validator;
+use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -118,7 +118,7 @@ class RegisterController extends AbstractController
         ));
         $this->addData('scripts', '
             <script src="' . BASE_URL . '/public/assets/js/animation/arrow.js"></script>
-            <script type="module" src="' . BASE_URL . '/public/assets/js/register-validator.js"></script>
+            <!--<script type="module" src="' . BASE_URL . '/public/assets/js/register-validator.js"></script>-->
         ');
 
         try {
@@ -211,26 +211,13 @@ class RegisterController extends AbstractController
     /**
      * Valide les champs du formulaire d'inscription.
      */
-    private function validateRegisterFields(string $nickname, string $email, string $password, string $confirmPassword): Validator
+    private function validateRegisterFields(string $nickname, string $email, string $password, string $confirmPassword): FormValidator
     {
-        $validator = new Validator();
-
-        $validator->validateRequired('nickname', $nickname, "Le champ pseudo est obligatoire.");
-        $validator->validatePattern(
-            'nickname',
-            $nickname,
-            '/^\w{4,}$/',
-            'Votre pseudo doit contenir au moins 4 caractères alphanumériques sans espaces ni caractères spéciaux (sauf underscore)!'
-        );
+        $validator = new FormValidator();
+        $validator->validateInputText('nickname', $nickname, User::class, 'nickname');
         $validator->validateRequired('email', $email, "Le champ email est obligatoire.");
         $validator->validateEmail('email', $email, "L'email n'est pas valide.");
-        $validator->validateRequired('password', $password, "Le champ mot de passe est obligatoire.");
-        $validator->validatePattern(
-            'password',
-            $password,
-            '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{12,}$/',
-            'Le mot de passe doit contenir au moins un nombre, une lettre majuscule, une minuscule, un caractère spécial et comporter au moins 12 caractères'
-        );
+        $validator->validateInputText('password', $password, User::class, 'password');
         $validator->validateRequired('confirm-password', $confirmPassword, "La confirmation du mot de passe est obligatoire.");
         $validator->validateMatch('confirm-password', $password, $confirmPassword, "Les mots de passe ne correspondent pas.");
 
@@ -249,9 +236,10 @@ class RegisterController extends AbstractController
     /**
      * Gère les erreurs de validation.
      */
-    private function handleValidationErrors(Validator $validator, string $nickname, string $email): void
+    private function handleValidationErrors(FormValidator $validator, string $nickname, string $email): void
     {
         $this->errors = $validator->getErrors();
+
         $this->addData('old', $this->getOld([
             'nickname' => $nickname,
             'email'    => $email,

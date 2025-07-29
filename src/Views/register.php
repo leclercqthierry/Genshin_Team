@@ -15,6 +15,12 @@
      *   email?: string
      * } $old
      */
+
+    $errorNickname        = isset($errors['nickname']) ? htmlspecialchars($errors['nickname']) : '';
+    $errorEmail           = isset($errors['email']) ? htmlspecialchars($errors['email']) : '';
+    $errorPassword        = isset($errors['password']) ? htmlspecialchars($errors['password']) : '';
+    $errorConfirmPassword = isset($errors['confirm-password']) ? htmlspecialchars($errors['confirm-password']) : '';
+
 ?>
 <h1 class="my-3.5 font-[RobotoCondensed] text-2xl font-bold uppercase text-center">S'inscrire</h1>
 
@@ -47,13 +53,8 @@
                 value="<?php echo htmlspecialchars($old['nickname'] ?? ''); ?>"
                 <?php echo isset($errors['nickname']) ? 'aria-describedby="error-nickname"' : ''; ?>
             />
-            <p class="js-error mt-1 text-xs text-pink-300 min-h-4"></p>
+            <p class="js-error mt-1 text-xs text-pink-300 min-h-4"><?php echo $errorNickname ?></p>
         </div>
-        <?php if (isset($errors['nickname'])): ?>
-            <p id="error-nickname" class="mt-1 text-xs text-pink-300">
-                <?php echo htmlspecialchars($errors['nickname']); ?>
-            </p>
-        <?php endif; ?>
     </div>
     <div class="w-full">
         <label for="email">
@@ -69,13 +70,8 @@
                 value="<?php echo htmlspecialchars($old['email'] ?? ''); ?>"
                 <?php echo isset($errors['email']) ? 'aria-describedby="error-email"' : ''; ?>
             />
-            <p class="js-error mt-1 text-xs text-pink-300 min-h-4"></p>
+            <p class="js-error mt-1 text-xs text-pink-300 min-h-4"><?php echo $errorEmail ?></p>
         </div>
-        <?php if (isset($errors['email'])): ?>
-            <p id="error-email" class="mt-1 text-xs text-pink-300">
-                <?php echo htmlspecialchars($errors['email']); ?>
-            </p>
-        <?php endif; ?>
     </div>
     <div class="w-full">
         <label for="password">
@@ -90,13 +86,8 @@
                 class="h-8 w-full rounded-[7px] border-0 bg-(--font-color) px-2.5 py-0 text-black placeholder:text-gray-600"
                 <?php echo isset($errors['password']) ? 'aria-describedby="error-password"' : ''; ?>
             />
-            <p class="js-error mt-1 text-xs text-pink-300 min-h-4"></p>
+            <p class="js-error mt-1 text-xs text-pink-300 min-h-4"><?php echo $errorPassword ?></p>
         </div>
-        <?php if (isset($errors['password'])): ?>
-            <p id="error-password" class="mt-1 text-xs text-pink-300">
-                <?php echo htmlspecialchars($errors['password']); ?>
-            </p>
-        <?php endif; ?>
     </div>
     <div class="w-full">
         <label for="confirm-password">
@@ -111,13 +102,8 @@
                 class="h-8 w-full rounded-[7px] border-0 bg-(--font-color) px-2.5 py-0 text-black placeholder:text-gray-600"
                 <?php echo isset($errors['confirm-password']) ? 'aria-describedby="error-confirm-password"' : ''; ?>
             />
-            <p class="js-error mt-1 text-xs text-pink-300 min-h-4"></p>
+            <p class="js-error mt-1 text-xs text-pink-300 min-h-4"><?php echo $errorConfirmPassword ?></p>
         </div>
-        <?php if (isset($errors['confirm-password'])): ?>
-            <p id="error-confirm-password" class="mt-1 text-xs text-pink-300">
-                <?php echo htmlspecialchars($errors['confirm-password']); ?>
-            </p>
-        <?php endif; ?>
     </div>
     <input
         type="hidden"

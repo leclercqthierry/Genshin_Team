@@ -3,6 +3,8 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Entities;
 
+use GenshinTeam\Validation\EntityValidator;
+
 /**
  * Représente un utilisateur de l’application.
  *
@@ -17,6 +19,29 @@ class User
     private string $password;
     private int $role;
 
+    private const NICKNAME_MIN_LENGTH = 4;
+    private const NICKNAME_MAX_LENGTH = 20;
+    private const NICKNAME_PATTERN    = '/^\w{4,20}$/';
+    private const NICKNAME_TEXT_ERROR = 'Votre pseudo: entre 4 et 20 caractères alphanumériques sans espaces ni accents ou caractères spéciaux (sauf underscore)!.';
+
+    private const PASSWORD_MIN_LENGTH = 12;
+    private const PASSWORD_MAX_LENGTH = 60;
+    private const PASSWORD_PATTERN    = '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{12,60}$/';
+    private const PASSWORD_TEXT_ERROR = 'Le mot de passe doit contenir au moins un nombre, une lettre majuscule, une minuscule, un caractère spécial et comporter au moins 12 caractères (60 max).';
+
+    public const VALIDATION_RULES = [
+        'nickname' => [
+            'min'     => self::NICKNAME_MIN_LENGTH,
+            'max'     => self::NICKNAME_MAX_LENGTH,
+            'pattern' => self::NICKNAME_PATTERN,
+            'message' => self::NICKNAME_TEXT_ERROR],
+        'password' => [
+            'min'     => self::PASSWORD_MIN_LENGTH,
+            'max'     => self::PASSWORD_MAX_LENGTH,
+            'pattern' => self::PASSWORD_PATTERN,
+            'message' => self::PASSWORD_TEXT_ERROR],
+    ];
+
     /**
      * @param int    $id     Identifiant unique de l'utilisateur
      * @param string $nickname  Pseudo ou nom d'utilisateur
@@ -26,6 +51,28 @@ class User
      */
     public function __construct(int $id, string $nickname, string $email, string $password, int $role = 2)
     {
+        EntityValidator::validateId('User', $id);
+        EntityValidator::validateString(
+            'nickname',
+            $nickname,
+            self::NICKNAME_MIN_LENGTH,
+            self::NICKNAME_MAX_LENGTH,
+            self::NICKNAME_PATTERN,
+        );
+
+        $email = filter_var($email, FILTER_VALIDATE_EMAIL);
+        if (! $email) {
+            throw new \InvalidArgumentException('email invalide !');
+        }
+
+        EntityValidator::validateString(
+            'password',
+            $password,
+            self::PASSWORD_MIN_LENGTH,
+            self::PASSWORD_MAX_LENGTH,
+            self::PASSWORD_PATTERN,
+        );
+
         $this->id       = $id;
         $this->nickname = $nickname;
         $this->email    = $email;

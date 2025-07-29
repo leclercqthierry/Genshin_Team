@@ -4,12 +4,12 @@ declare (strict_types = 1);
 namespace GenshinTeam\Controllers;
 
 use GenshinTeam\Connexion\Database;
-use GenshinTeam\Models\Obtaining;
+use GenshinTeam\Entities\Obtaining;
 use GenshinTeam\Models\ObtainingModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Utils\ErrorPresenterInterface;
-use GenshinTeam\Validation\Validator;
+use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -84,40 +84,12 @@ class ObtainingController extends AbstractCrudController
      * Valide le champ "moyen d'obtention".
      *
      * @param string $obtaining
-     * @return Validator
+     * @return FormValidator
      */
-    private function validateObtaining(string $obtaining): Validator
+    private function validateObtaining(string $obtaining): FormValidator
     {
-        $validator = new Validator();
-
-        // Champ requis
-        $validator->validateRequired('obtaining', $obtaining, "Le champ moyen d'obtention est obligatoire.");
-        if ($validator->hasErrors()) {
-            return $validator;
-        }
-
-        // Longueur minimale
-        $validator->validateMinLength('obtaining', $obtaining, 4, " 4 caractères minimum.");
-        if ($validator->hasErrors()) {
-            return $validator;
-        }
-
-        // Pas de caractères spéciaux sauf % et +
-        $validator->validatePattern(
-            'obtaining',
-            $obtaining,
-            '/^[\p{L}\s]+$/u',
-            "Lettres (et accent) et espaces uniquement."
-
-        );
-        if ($validator->hasErrors()) {
-            return $validator;
-        }
-
-        // Unicité (si pas d'erreur précédente)
-        if ($this->model->existsByName($obtaining)) {
-            $validator->setError('obtaining', "Ce moyen d'obtention existe déjà.");
-        }
+        $validator = new FormValidator();
+        $validator->validateInputText('name', $obtaining, Obtaining::class, 'name');
 
         return $validator;
     }
@@ -131,21 +103,36 @@ class ObtainingController extends AbstractCrudController
     {
         try {
             $this->handleCrudAdd(
-                'obtaining',
+                'name',
                 function (string $v) {
                     $validator = $this->validateObtaining($v);
                     if ($validator->hasErrors()) {
-                        $this->addError('obtaining', $validator->getErrors()['obtaining'] ?? 'Erreur de validation');
-                        $this->setOld(['obtaining' => $v]);
+                        $this->addError('name', $validator->getErrors()['name'] ?? 'Erreur de validation');
+                        $this->setOld(['name' => $v]);
                         $this->showAddForm();
                         return;
                     }
+
                     $this->processAdd($v);
                 },
                 fn() => $this->showAddForm()
             );
         } catch (\Throwable $e) {
             $this->handleException($e);
+        }
+    }
+
+    /**
+     * Vérifie si les moyen d'obtention existent déjà. Si c'est le cas un message d'erreur est envoyé à la vue
+     * @param string Moyen d'obtention
+     */
+    private function obtainingAlreadyExist(string $obtaining): void
+    {
+        if ($this->model->existsByField('name', $obtaining, ObtainingModel::ALLOWED_FIELDS)) {
+            $this->addError('global', 'Ce moyen d\'obtention existe déjà.');
+            $this->setOld(['name' => $obtaining]);
+            $this->showAddForm();
+            return;
         }
     }
 
@@ -161,7 +148,8 @@ class ObtainingController extends AbstractCrudController
      */
     private function processAdd(string $obtaining): void
     {
-        $result = $this->model->add($obtaining);
+        $this->obtainingAlreadyExist($obtaining);
+        $result = $this->model->add(['name' => $obtaining]);
 
         if ($result) {
             $this->addData('title', 'Succès');
@@ -169,7 +157,7 @@ class ObtainingController extends AbstractCrudController
             $this->renderDefault();
         } else {
             $this->addError('global', 'Erreur lors de l\'ajout.');
-            $this->setOld(['obtaining' => $obtaining]);
+            $this->setOld(['name' => $obtaining]);
             $this->showAddForm();
         }
     }
@@ -180,16 +168,16 @@ class ObtainingController extends AbstractCrudController
     protected function showAddForm(): void
     {
         $this->addData('title', 'Ajouter un moyen d\'obtention');
+        $this->addData('scripts', '
+            <script src="' . BASE_URL . '/public/assets/js/animation/arrow.js"></script>
+            <script type="module" src="' . BASE_URL . '/public/assets/js/obtaining-validator.js"></script>
+        ');
         $this->addData('content', $this->renderer->render('obtaining/add-obtaining', [
             'errors' => $this->getErrors(),
             'old'    => $this->getOld(),
             'mode'   => 'add',
             'isEdit' => false,
         ]));
-        $this->addData('scripts', '
-            <script src="' . BASE_URL . '/public/assets/js/animation/arrow.js"></script>
-            <script type="module" src="' . BASE_URL . '/public/assets/js/obtaining-validator.js"></script>
-        ');
 
         $this->renderDefault();
     }
@@ -206,12 +194,12 @@ class ObtainingController extends AbstractCrudController
     {
         try {
             $this->handleCrudEdit(
-                'obtaining',
+                'name',
                 function (int $id, string $v) {
                     $validator = $this->validateObtaining($v);
                     if ($validator->hasErrors()) {
-                        $this->addError('obtaining', $validator->getErrors()['obtaining'] ?? 'Erreur de validation');
-                        $this->setOld(['obtaining' => $v]);
+                        $this->addError('name', $validator->getErrors()['name'] ?? 'Erreur de validation');
+                        $this->setOld(['name' => $v]);
                         $this->showEditForm($id);
                         return;
                     }
@@ -238,7 +226,9 @@ class ObtainingController extends AbstractCrudController
      */
     private function processEdit(int $id, string $obtaining): void
     {
-        $result = $this->model->update($id, $obtaining);
+        $this->obtainingAlreadyExist($obtaining);
+
+        $result = $this->model->update($id, ['name' => $obtaining]);
 
         if ($result) {
             $this->addData('title', 'Succès');
@@ -246,7 +236,7 @@ class ObtainingController extends AbstractCrudController
             $this->renderDefault();
         } else {
             $this->addError('global', 'Erreur lors de la modification.');
-            $this->setOld(['obtaining' => $obtaining]);
+            $this->setOld(['name' => $obtaining]);
             $this->showEditForm($id);
         }
     }
@@ -261,7 +251,7 @@ class ObtainingController extends AbstractCrudController
      */
     protected function showEditSelectForm(): void
     {
-        $all = $this->model->getAll();
+        $all = $this->model->getAll(ObtainingModel::ALLOWED_FIELDS, 'name');
 
         $this->addData('title', 'Choisir le moyen d\'obtention à éditer');
         $this->addData('content', $this->renderer->render('partials/select-item', [
@@ -299,7 +289,7 @@ class ObtainingController extends AbstractCrudController
         }
 
         $old = [
-            'obtaining' => $record['name'] ?? '',
+            'name' => $record['name'] ?? '',
         ];
 
         $this->addData('title', 'Éditer le moyen d\'obtention');
@@ -312,7 +302,7 @@ class ObtainingController extends AbstractCrudController
         ]));
         $this->addData('scripts', '
             <script src="' . BASE_URL . '/public/assets/js/animation/arrow.js"></script>
-            <script type="module" src="' . BASE_URL . '/public/assets/js/obtaining-validator.js"></script>
+            <!-- <script type="module" src="' . BASE_URL . '/public/assets/js/obtaining-validator.js"></script> -->
         ');
 
         $this->renderDefault();
@@ -375,7 +365,7 @@ class ObtainingController extends AbstractCrudController
      */
     protected function showDeleteSelectForm(): void
     {
-        $all = $this->model->getAll();
+        $all = $this->model->getAll(ObtainingModel::ALLOWED_FIELDS, 'name');
 
         $this->addData('title', 'Choisir le moyen d\'obtention à supprimer');
         $this->addData('content', $this->renderer->render('partials/select-item', [
@@ -433,7 +423,7 @@ class ObtainingController extends AbstractCrudController
     protected function showList(): void
     {
         try {
-            $all = $this->model->getAll();
+            $all = $this->model->getAll(ObtainingModel::ALLOWED_FIELDS);
 
             $this->addData('title', 'Liste des moyens d\'obtention');
             $this->addData('content', $this->renderer->render('obtaining/obtaining-list', [

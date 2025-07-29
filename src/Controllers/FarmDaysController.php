@@ -10,7 +10,7 @@ use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Traits\HandleFormValidation;
 use GenshinTeam\Utils\ErrorPresenterInterface;
-use GenshinTeam\Validation\Validator;
+use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -86,11 +86,11 @@ class FarmDaysController extends AbstractCrudController
      * Valide la sélection des jours de farm.
      *
      * @param array<int, string> $days
-     * @return Validator
+     * @return FormValidator
      */
-    private function validateFarmDays(array $days): Validator
+    private function validateFarmDays(array $days): FormValidator
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
 
         // Vérifie qu'au moins un jour est sélectionné
         if (empty($days)) {
@@ -137,6 +137,21 @@ class FarmDaysController extends AbstractCrudController
     }
 
     /**
+     * Vérifie si les jours de farm existent déjà. Si c'est le cas un message d'erreur est envoyé à la vue
+     * @param array<int, string> $days Liste des jours valides sélectionnés par l'utilisateur
+     * @param string Jours formatés en string
+     */
+    private function farmDaysAlreadyExist(array $days, string $daysString): void
+    {
+        if ($this->model->existsByField('days', $daysString, FarmDaysModel::ALLOWED_FIELDS)) {
+            $this->addError('global', 'Ces jours de farm existent déjà.');
+            $this->setOld(['days' => $days]);
+            $this->showAddForm();
+            return;
+        }
+    }
+
+    /**
      * Traite l'ajout des jours de farm sélectionnés en base de données.
      *
      * Si l'ajout réussit, affiche un message de succès.
@@ -150,7 +165,10 @@ class FarmDaysController extends AbstractCrudController
     {
         $farmDays   = new FarmDays($days);
         $daysString = $farmDays->getDays();
-        $result     = $this->model->add($daysString);
+
+        $this->farmDaysAlreadyExist($days, $daysString);
+
+        $result = $this->model->add(['days' => $daysString]);
 
         if ($result) {
             $this->addData('title', 'Succès');
@@ -198,17 +216,17 @@ class FarmDaysController extends AbstractCrudController
                     $validator = $this->validateFarmDays($days);
 
                     if ($validator->hasErrors()) {
-                        $this->showValidationError('days', $v, $validator, 'days', fn() => $this->showEditForm(Validator::sanitizeValue($id)));
+                        $this->showValidationError('days', $v, $validator, 'days', fn() => $this->showEditForm(FormValidator::sanitizeValue($id)));
                         return;
                     }
 
                     // Si la validation est OK, on traite l'édition
                     $this->processEdit(
-                        Validator::sanitizeValue($id),
+                        FormValidator::sanitizeValue($id),
                         $days
                     );
                 },
-                fn($id) => $this->showEditForm(Validator::sanitizeValue($id)),
+                fn($id) => $this->showEditForm(FormValidator::sanitizeValue($id)),
                 fn()    => $this->showEditSelectForm(),
             );
         } catch (\Throwable $e) {
@@ -233,8 +251,10 @@ class FarmDaysController extends AbstractCrudController
         $farmDays   = new FarmDays($days, $id);
         $daysString = $farmDays->getDays();
 
+        $this->farmDaysAlreadyExist($days, $daysString);
+
         // Tentative de mise à jour via le modèle
-        $result = $this->model->update($id, $daysString);
+        $result = $this->model->update($id, ['days' => $daysString]);
 
         if ($result) {
             // Succès : feedback utilisateur
@@ -255,7 +275,7 @@ class FarmDaysController extends AbstractCrudController
     protected function showEditSelectForm(): void
     {
         /** @var list<array{id_farm_days: int, days: string}> $all */
-        $all = $this->model->getAll();
+        $all = $this->model->getAll(FarmDaysModel::ALLOWED_FIELDS, 'days');
 
         $this->addData('title', 'Choisir les jours à éditer');
         $this->addData('content', $this->renderer->render('partials/select-item', [
@@ -349,7 +369,7 @@ class FarmDaysController extends AbstractCrudController
     protected function showDeleteSelectForm(): void
     {
         /** @var list<array{id_farm_days: int, days: string}> $all */
-        $all = $this->model->getAll();
+        $all = $this->model->getAll(FarmDaysModel::ALLOWED_FIELDS, 'days');
 
         $this->addData('title', 'Choisir les jours à supprimer');
 
@@ -401,7 +421,7 @@ class FarmDaysController extends AbstractCrudController
     {
         try {
             /** @var list<array{id_farm_days: int, days: string}> $all */
-            $all = $this->model->getAll();
+            $all = $this->model->getAll(FarmDaysModel::ALLOWED_FIELDS);
 
             $this->addData('title', 'Liste des jours de farm');
             $this->addData('scripts', '

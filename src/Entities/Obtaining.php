@@ -4,6 +4,8 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Entities;
 
+use GenshinTeam\Validation\EntityValidator;
+
 /**
  * Représente un moyen d'obtention.
  *
@@ -26,6 +28,18 @@ class Obtaining
      */
     private string $name;
 
+    private const MIN_LENGTH         = 4;
+    private const MAX_LENGTH         = 50;
+    private const PATTERN            = '/^[\p{L} ]{4,50}$/u';
+    private const TEXT_ERROR_PATTERN = "4 à 50 Lettres (accentuées inclues) et espaces uniquement.";
+
+    public const VALIDATION_RULES = ['name' => [
+        'min'     => self::MIN_LENGTH,
+        'max'     => self::MAX_LENGTH,
+        'pattern' => self::PATTERN,
+        'message' => self::TEXT_ERROR_PATTERN,
+    ]];
+
     /**
      * Constructeur de la classe Obtaining.
      *
@@ -35,34 +49,17 @@ class Obtaining
      */
     public function __construct(string $name, int $id = 0)
     {
-        $this->id = $id;
-
-        if (! $this->isObtainingValid($name)) {
-            throw new \InvalidArgumentException('Moyen d\'obtention invalide');
-        }
+        EntityValidator::validateId('Obtaining', $id);
+        EntityValidator::validateString(
+            'Nom du moyen d\'obtention',
+            $name,
+            self::MIN_LENGTH,
+            self::MAX_LENGTH,
+            self::PATTERN
+        );
 
         $this->name = $name;
-
-    }
-
-    /**
-     * Vérifie si le moyen d'obtention est valide.
-     * Elle doit avoir au moins 4 caractères et être composée de lettres (et accent) et espaces uniquement.
-     *
-     * @param string $obtaining moyen d'obtention à valider
-     * @return bool True si le moyen d'obtention est validée, sinon false
-     */
-    private function isObtainingValid(string $obtaining): bool
-    {
-        if (strlen($obtaining) < 4) {
-            return false;
-        }
-
-        if (preg_match('/^[\p{L}\s]+$/u', $obtaining) !== 1) {
-            return false;
-        }
-
-        return true;
+        $this->id   = $id;
     }
 
     /**
@@ -92,9 +89,13 @@ class Obtaining
      */
     public function setObtaining(string $obtaining): void
     {
-        if (! $this->isObtainingValid($obtaining)) {
-            throw new \InvalidArgumentException('Moyen d\'obtention invalide');
-        }
+        EntityValidator::validateString(
+            'Nom du moyen d\'obtention',
+            $obtaining,
+            self::MIN_LENGTH,
+            self::MAX_LENGTH,
+            self::PATTERN
+        );
 
         $this->name = $obtaining;
     }

@@ -3,17 +3,8 @@
     "type": "project",
     "autoload": {
         "psr-4": {
-            "GenshinTeam\\Connexion\\": "src/Connexion/",
-            "GenshinTeam\\Controllers\\": "src/Controllers/",
-            "GenshinTeam\\Entities\\": "src/Entities/",
-            "GenshinTeam\\Models\\": "src/Models/",
-            "GenshinTeam\\Renderer\\": "src/Renderer/",
-            "GenshinTeam\\Router\\": "src/Router/",
-            "GenshinTeam\\Session\\": "src/Session/",
-            "GenshinTeam\\Traits\\": "src/Traits/",
-            "GenshinTeam\\Utils\\": "src/Utils/",
-            "GenshinTeam\\Validation\\": "src/Validation/",
-            "Tests\\TestCase\\": "Tests/TestCase/"
+            "GenshinTeam\\": "src/",
+            "Tests\\": "Tests/"
         }
     },
     "require-dev": {

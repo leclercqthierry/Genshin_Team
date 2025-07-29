@@ -3,7 +3,7 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Controllers;
 
-use GenshinTeam\Models\CrudModelInterface;
+use GenshinTeam\Models\Interfaces\CrudModelInterface;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Utils\ErrorPresenterInterface;
@@ -84,7 +84,7 @@ abstract class AbstractCrudController extends AbstractController
      * @param int|null      $id      Paramètre optionnel à transmettre.
      * @return bool
      */
-    private function verifyCsrfOrShowError(callable $onError, ?int $id = null): bool
+    protected function verifyCsrfOrShowError(callable $onError, ?int $id = null): bool
     {
         if (! $this->isCsrfTokenValid()) {
             $this->addError('global', "Requête invalide ! Veuillez réessayer.");

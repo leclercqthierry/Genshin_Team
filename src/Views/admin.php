@@ -1,4 +1,4 @@
-<h1 class="my-3.5 font-[RobotoCondensed] text-2xl font-bold uppercase">
+<h1 class="my-3.5 font-[RobotoCondensed] text-2xl font-bold uppercase text-center">
     Panneau d'administration
 </h1>
 <div
@@ -21,6 +21,11 @@
             href="add-obtaining"
             >Obtention</a
         >
+        <a
+            class="font-(Roboto) flex h-8 w-[108px] items-center justify-center rounded-[50px] border-0 bg-(--bg-primary) text-(--font-color) transition-colors duration-400 ease-in-out hover:cursor-pointer hover:bg-(--font-color) hover:text-(--bg-primary)"
+            href="add-element"
+            >Elément</a
+        >
     </div>
     <h2 class="font-[RobotoCondensed] text-xl font-bold uppercase">éditer</h2>
     <div class="flex w-full flex-wrap justify-evenly gap-2.5">
@@ -38,6 +43,11 @@
             class="font-(Roboto) flex h-8 w-[108px] items-center justify-center rounded-[50px] border-0 bg-(--bg-primary) text-(--font-color) transition-colors duration-400 ease-in-out hover:cursor-pointer hover:bg-(--font-color) hover:text-(--bg-primary)"
             href="edit-obtaining"
             >Obtention</a
+        >
+        <a
+            class="font-(Roboto) flex h-8 w-[108px] items-center justify-center rounded-[50px] border-0 bg-(--bg-primary) text-(--font-color) transition-colors duration-400 ease-in-out hover:cursor-pointer hover:bg-(--font-color) hover:text-(--bg-primary)"
+            href="edit-element"
+            >Elément</a
         >
     </div>
     <h2 class="font-[RobotoCondensed] text-xl font-bold uppercase">
@@ -59,6 +69,11 @@
             href="delete-obtaining"
             >Obtention</a
         >
+        <a
+            class="font-(Roboto) flex h-8 w-[108px] items-center justify-center rounded-[50px] border-0 bg-(--bg-primary) text-(--font-color) transition-colors duration-400 ease-in-out hover:cursor-pointer hover:bg-(--font-color) hover:text-(--bg-primary)"
+            href="delete-element"
+            >Elément</a
+        >
     </div>
     <h2 class="font-[RobotoCondensed] text-xl font-bold uppercase">
         consulter
@@ -78,6 +93,11 @@
             class="font-(Roboto) flex h-8 w-[108px] items-center justify-center rounded-[50px] border-0 bg-(--bg-primary) text-(--font-color) transition-colors duration-400 ease-in-out hover:cursor-pointer hover:bg-(--font-color) hover:text-(--bg-primary)"
             href="obtaining-list"
             >Obtention</a
+        >
+        <a
+            class="font-(Roboto) flex h-8 w-[108px] items-center justify-center rounded-[50px] border-0 bg-(--bg-primary) text-(--font-color) transition-colors duration-400 ease-in-out hover:cursor-pointer hover:bg-(--font-color) hover:text-(--bg-primary)"
+            href="element-list"
+            >Elément</a
         >
     </div>
 </div>

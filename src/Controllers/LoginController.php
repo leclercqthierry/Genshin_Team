@@ -103,9 +103,8 @@ class LoginController extends AbstractController
         // Récupère l'ancienne valeur saisie pour le pseudo, si disponible
         $old = $this->data['old'] ?? ['nickname' => ''];
 
-        // Ajout des données à la vue : titre et messages d'erreurs
+        // Ajout des données à la vue : titre et scripts
         $this->addData('title', 'Se Connecter');
-        $this->addData('errors', $this->getErrors());
         $this->addData('scripts', '
             <script src="' . BASE_URL . '/public/assets/js/animation/arrow.js"></script>
             <script type="module" src="' . BASE_URL . '/public/assets/js/login-validator.js"></script>

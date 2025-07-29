@@ -43,16 +43,9 @@
                 placeholder="user887"
                 class="h-8 w-full rounded-[7px] border-0 bg-(--font-color) px-2.5 py-0 placeholder:text-gray-600 text-black"
                 value="<?php echo htmlspecialchars($old['nickname'] ?? ''); ?>"
-                <?php echo isset($errors['nickname']) ? 'aria-describedby="error-nickname"' : ''; ?>
             />
             <p class="js-error mt-1 text-xs text-pink-300 min-h-4"></p>
         </div>
-
-        <?php if (isset($errors['nickname'])): ?>
-            <p id="error-nickname" class="mt-1 text-xs text-pink-300">
-                <?php echo htmlspecialchars($errors['nickname']); ?>
-            </p>
-        <?php endif; ?>
     </div>
 
     <div class="w-full">
@@ -66,15 +59,9 @@
                 id="password"
                 placeholder="********"
                 class="h-8 w-full rounded-[7px] border-0 bg-(--font-color) px-2.5 py-0 placeholder:text-gray-600 text-black"
-                <?php echo isset($errors['password']) ? 'aria-describedby="error-password"' : ''; ?>
             />
             <p class="js-error mt-1 text-xs text-pink-300 min-h-4"></p>
         </div>
-        <?php if (isset($errors['password'])): ?>
-            <p id="error-password" class="mt-1 text-xs text-pink-300">
-                <?php echo htmlspecialchars($errors['password']); ?>
-            </p>
-        <?php endif; ?>
     </div>
 
     <input

@@ -283,4 +283,20 @@ abstract class AbstractController
         return true;
     }
 
+    /**
+     * Retourne la valeur si elle est définie, sinon une chaîne vide.
+     *
+     * Fonction utile pour éviter les erreurs lors de l'affichage de données
+     * potentiellement nulles ou non définies.
+     *
+     * @param string|null $value La valeur à tester.
+     *
+     * @return string La valeur convertie en chaîne si définie, sinon une chaîne vide.
+     */
+
+    protected function defaultIfUnset(?string $value): string
+    {
+        return $value ?? '';
+    }
+
 }

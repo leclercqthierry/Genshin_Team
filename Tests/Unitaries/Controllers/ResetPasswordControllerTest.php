@@ -8,7 +8,7 @@ use GenshinTeam\Models\PasswordReset;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Utils\ErrorPresenterInterface;
-use GenshinTeam\Validation\Validator;
+use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 use Tests\TestCase\DatabaseTestCase;
 
@@ -704,7 +704,7 @@ class ResetPasswordControllerTest extends DatabaseTestCase
         $method = $controllerReflection->getMethod('showValidationError');
         $method->setAccessible(true);
 
-        $method->invoke($controller, 'password', '', new Validator(), 'password', function () use (&$spyCalled) {
+        $method->invoke($controller, 'password', '', new FormValidator(), 'password', function () use (&$spyCalled) {
             $spyCalled = true;
         });
 

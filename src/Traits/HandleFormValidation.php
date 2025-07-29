@@ -1,7 +1,7 @@
 <?php
 namespace GenshinTeam\Traits;
 
-use GenshinTeam\Validation\Validator;
+use GenshinTeam\Validation\FormValidator;
 
 trait HandleFormValidation
 {
@@ -15,13 +15,13 @@ trait HandleFormValidation
      *
      * @param string   $field        Le nom du champ concerné par l’erreur.
      * @param mixed    $value        La valeur initialement saisie par l’utilisateur.
-     * @param Validator $validator   L’objet de validation contenant les éventuelles erreurs.
+     * @param FormValidator $validator   L’objet de validation contenant les éventuelles erreurs.
      * @param string   $errorKey     La clé d’erreur à récupérer depuis le validateur.
      * @param callable $formCallback Une fonction de rappel pour afficher le formulaire adéquat.
      *
      * @return void
      */
-    protected function showValidationError(string $field, $value, Validator $validator, string $errorKey, callable $formCallback): void
+    protected function showValidationError(string $field, $value, FormValidator $validator, string $errorKey, callable $formCallback): void
     {
         $this->addError($field, $validator->getErrors()[$errorKey] ?? 'Erreur de validation');
         $this->setOld([$field => $value]);

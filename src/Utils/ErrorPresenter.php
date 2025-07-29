@@ -45,7 +45,7 @@ class ErrorPresenter implements ErrorPresenterInterface
      */
     public function present(ErrorPayload $payload): void
     {
-        http_response_code($payload->getStatusCode());
+        // http_response_code($payload->getStatusCode());
 
         $content = $this->renderer->render(
             'templates/error',

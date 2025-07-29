@@ -1,11 +1,11 @@
 <?php
 declare (strict_types = 1);
 
-use GenshinTeam\Validation\Validator;
+use GenshinTeam\Validation\FormValidator;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Classe de test unitaire pour la classe Validator.
+ * Classe de test unitaire pour la classe FormValidator.
  *
  * Teste l’ensemble des règles de validation disponibles :
  * - required
@@ -14,9 +14,9 @@ use PHPUnit\Framework\TestCase;
  * - minLength
  * - pattern
  *
- * @covers \GenshinTeam\Validation\Validator
+ * @covers \GenshinTeam\Validation\FormValidator
  */
-final class ValidatorTest extends TestCase
+final class FormValidatorTest extends TestCase
 {
     /**
      * Teste que validateRequired enregistre une erreur si la valeur est vide.
@@ -25,7 +25,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidateRequiredAddsErrorForEmptyValue(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->validateRequired('name', '', 'Le champ est obligatoire');
 
         $this->assertTrue($validator->hasErrors());
@@ -43,7 +43,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidateRequiredNoErrorForNonEmptyValue(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->validateRequired('name', 'John', 'Le champ est obligatoire');
 
         $this->assertFalse($validator->hasErrors());
@@ -56,7 +56,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidateEmailAddsErrorForInvalidEmail(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->validateEmail('email', 'notanemail', "L'email n'est pas valide");
 
         $this->assertTrue($validator->hasErrors());
@@ -74,7 +74,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidateEmailNoErrorForValidEmail(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->validateEmail('email', 'john@example.com', "L'email n'est pas valide");
 
         $this->assertFalse($validator->hasErrors());
@@ -87,7 +87,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidateMatchAddsErrorWhenValuesDiffer(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->validateMatch('password', 'secret1', 'secret2', "Les mots de passe ne correspondent pas");
 
         $this->assertTrue($validator->hasErrors());
@@ -105,7 +105,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidateMatchNoErrorWhenValuesMatch(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->validateMatch('password', 'secret', 'secret', "Les mots de passe ne correspondent pas");
 
         $this->assertFalse($validator->hasErrors());
@@ -118,7 +118,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidateMinLengthAddsErrorWhenTooShort(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->validateMinLength('username', 'abc', 5, 'Le pseudo doit contenir au moins 5 caractères');
 
         $this->assertTrue($validator->hasErrors());
@@ -136,7 +136,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidateMinLengthNoErrorWhenLongEnough(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->validateMinLength('username', 'abcdef', 5, 'Le pseudo doit contenir au moins 5 caractères');
 
         $this->assertFalse($validator->hasErrors());
@@ -149,7 +149,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidatePatternAddsErrorWhenDoesNotMatch(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $pattern   = '/^[0-9]+$/';
         $validator->validatePattern('number', 'ABC', $pattern, 'La valeur doit être numérique');
 
@@ -168,7 +168,7 @@ final class ValidatorTest extends TestCase
      */
     public function testValidatePatternNoErrorWhenMatches(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $pattern   = '/^[0-9]+$/';
         $validator->validatePattern('number', '12345', $pattern, 'La valeur doit être numérique');
 
@@ -181,7 +181,7 @@ final class ValidatorTest extends TestCase
      */
     public function testSetErrorAddsError(): void
     {
-        $validator = new Validator();
+        $validator = new FormValidator();
         $validator->setError('foo', 'Erreur personnalisée');
         $this->assertTrue($validator->hasErrors());
         $errors = $validator->getErrors();
@@ -200,10 +200,10 @@ final class ValidatorTest extends TestCase
      */
     public function testSanitizeValueReturnsIntegerWhenNumeric(): void
     {
-        $this->assertSame(42, Validator::sanitizeValue('42'));
-        $this->assertSame(3, Validator::sanitizeValue(3.7));       // Cast implicite
-        $this->assertSame(0, Validator::sanitizeValue('abc'));     // Non numérique
-        $this->assertSame(99, Validator::sanitizeValue(null, 99)); // Default fallback
-        $this->assertSame(0, Validator::sanitizeValue(false));     // false n'est pas numérique
+        $this->assertSame(42, FormValidator::sanitizeValue('42'));
+        $this->assertSame(3, FormValidator::sanitizeValue(3.7));       // Cast implicite
+        $this->assertSame(0, FormValidator::sanitizeValue('abc'));     // Non numérique
+        $this->assertSame(99, FormValidator::sanitizeValue(null, 99)); // Default fallback
+        $this->assertSame(0, FormValidator::sanitizeValue(false));     // false n'est pas numérique
     }
 }

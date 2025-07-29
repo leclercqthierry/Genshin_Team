@@ -206,7 +206,7 @@ class RegisterControllerTest extends TestCase
         self::assertIsString($output);
 
         $this->assertStringContainsString(
-            'Votre pseudo doit contenir au moins 4 caractères alphanumériques',
+            'Votre pseudo: entre 4 et 20 caractères alphanumériques',
             $output
         );
     }

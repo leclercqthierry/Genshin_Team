@@ -4,6 +4,8 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Entities;
 
+use GenshinTeam\Validation\EntityValidator;
+
 /**
  * Représente une statistique.
  *
@@ -26,6 +28,18 @@ class Stat
      */
     private string $name;
 
+    private const MIN_LENGTH         = 2;
+    private const MAX_LENGTH         = 50;
+    private const PATTERN            = '/^[\w\s%+]+$/u';
+    private const TEXT_ERROR_PATTERN = "Lettres, chiffres, espaces, % ou + uniquement.";
+
+    public const VALIDATION_RULES = ['name' => [
+        'min'     => self::MIN_LENGTH,
+        'max'     => self::MAX_LENGTH,
+        'pattern' => self::PATTERN,
+        'message' => self::TEXT_ERROR_PATTERN,
+    ]];
+
     /**
      * Constructeur de la classe Stat.
      *
@@ -35,34 +49,18 @@ class Stat
      */
     public function __construct(string $name, int $id = 0)
     {
-        $this->id = $id;
-
-        if (! $this->isStatValid($name)) {
-            throw new \InvalidArgumentException('Statistique invalide');
-        }
+        EntityValidator::validateId('Stat', $id);
+        EntityValidator::validateString(
+            'Statistique',
+            $name,
+            self::MIN_LENGTH,
+            self::MAX_LENGTH,
+            self::PATTERN
+        );
 
         $this->name = $name;
+        $this->id   = $id;
 
-    }
-
-    /**
-     * Vérifie si la statistique est valide.
-     * Elle doit avoir au moins 2 caractères et être composée de lettres, chiffres, espaces, % ou + uniquement.
-     *
-     * @param string $stat statistique à valider
-     * @return bool True si la statistique est validée, sinon false
-     */
-    private function isStatValid(string $stat): bool
-    {
-        if (strlen($stat) < 2) {
-            return false;
-        }
-
-        if (preg_match('/^[\w\s%+]+$/u', $stat) !== 1) {
-            return false;
-        }
-
-        return true;
     }
 
     /**
@@ -92,9 +90,13 @@ class Stat
      */
     public function setStat(string $stat): void
     {
-        if (! $this->isStatValid($stat)) {
-            throw new \InvalidArgumentException('Statistique invalide');
-        }
+        EntityValidator::validateString(
+            'Statistique',
+            $stat,
+            self::MIN_LENGTH,
+            self::MAX_LENGTH,
+            self::PATTERN
+        );
 
         $this->name = $stat;
     }

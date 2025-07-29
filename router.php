@@ -71,6 +71,9 @@ $routes = [
     'edit-obtaining'   => 'ObtainingController',
     'delete-obtaining' => 'ObtainingController',
     'obtaining-list'   => 'ObtainingController',
+
+    // Elément
+    'add-element'      => 'ElementController',
 ];
 
 foreach ($routes as $path => $controller) {

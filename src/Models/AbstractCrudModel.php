@@ -3,6 +3,8 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Models;
 
+use GenshinTeam\Models\Interfaces\CrudModelInterface;
+use InvalidArgumentException;
 use PDO;
 use Psr\Log\LoggerInterface;
 
@@ -26,9 +28,6 @@ abstract class AbstractCrudModel implements CrudModelInterface
     /** @var string Nom de la colonne représentant l'identifiant */
     protected string $idField;
 
-    /** @var string Nom de la colonne manipulée (ex : nom, libellé, etc.) */
-    protected string $nameField;
-
     /**
      * @param PDO $pdo Instance PDO injectée
      * @param LoggerInterface $logger Logger PSR-3 injecté
@@ -39,37 +38,53 @@ abstract class AbstractCrudModel implements CrudModelInterface
         $this->logger = $logger;
     }
 
-    /**
-     * Ajoute un nouvel enregistrement dans la table.
-     *
-     * @param string $name Valeur à insérer dans le champ $nameField
-     * @return bool True si succès, False sinon (avec log)
-     */
-    public function add(string $name): bool
+    public function add(array $data): bool
     {
-        $stmt = $this->pdo->prepare(
-            "INSERT INTO {$this->table} ({$this->nameField}) VALUES (:name)"
-        );
-        $result = $stmt->execute(['name' => $name]);
+        // Extraire les noms de colonnes et les placeholders
+        $columns      = array_keys($data);
+        $placeholders = array_map(fn($col) => ':' . $col, $columns);
 
-        return $result;
+        // Construire la requête SQL
+        $sql = sprintf(
+            "INSERT INTO %s (%s) VALUES (%s)",
+            $this->table,
+            implode(', ', $columns),
+            implode(', ', $placeholders)
+        );
+
+        // Préparer et exécuter
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute($data);
     }
 
     /**
-     * Récupère tous les enregistrements triés par $nameField.
+     * Récupère tous les enregistrements de la table en triant selon un champ donné.
      *
-     * @return array<array<string, mixed>> Tableau associatif des lignes ou tableau vide en cas d'échec
+     * Si aucun champ n’est spécifié, le tri se fait par défaut sur le champ identifiant principal.
+     * La méthode vérifie que le champ de tri est autorisé, et lève une exception en cas contraire.
+     *
+     * @param string[] $allowedFields Liste de champs autorisés
+     * @param string|null $orderBy Champ utilisé pour trier les résultats. Doit faire partie des champs autorisés.
+     * @return array<string,string|int> Liste des enregistrements sous forme de tableaux associatifs.
+     * @throws InvalidArgumentException Si le champ de tri n’est pas autorisé.
+     * @throws RuntimeException En cas d’échec de la requête SQL.
      */
-    public function getAll(): array
+    public function getAll(array $allowedFields, ?string $orderBy = null): array
     {
-        $stmt = $this->pdo->query("SELECT * FROM {$this->table} ORDER BY {$this->nameField}");
+
+        if ($orderBy !== null && ! in_array($orderBy, $allowedFields, true)) {
+            throw new InvalidArgumentException("Champ non autorisé : $orderBy");
+        }
+
+        $sql = "SELECT * FROM {$this->table} ORDER BY ";
+        $sql .= $orderBy !== null ? "{$orderBy}" : "{$this->idField}";
+        $stmt = $this->pdo->query($sql);
+
         if ($stmt === false) {
             throw new \RuntimeException("Erreur lors de la requête SQL");
         }
 
-        /** @var array<array<string, mixed>> $result */
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        return $result;
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
@@ -91,31 +106,30 @@ abstract class AbstractCrudModel implements CrudModelInterface
         return is_array($row) ? $row : null;
     }
 
-    /**
-     * Met à jour la valeur du champ principal pour un ID donné.
-     *
-     * @param int $id Identifiant à modifier
-     * @param string $name Nouvelle valeur
-     * @return bool True si mise à jour effectuée avec succès
-     */
-    public function update(int $id, string $name): bool
+    public function update(int $id, array $data): bool
     {
-        $stmt = $this->pdo->prepare(
-            "UPDATE {$this->table} SET {$this->nameField} = :name WHERE {$this->idField} = :id"
+        // Construction dynamique des paires clé=valeur pour le SET
+        $setParts = [];
+        foreach ($data as $key => $value) {
+            $setParts[] = "$key = :$key";
+        }
+
+        // Générer la requête SQL
+        $sql = sprintf(
+            "UPDATE %s SET %s WHERE %s = :id",
+            $this->table,
+            implode(', ', $setParts),
+            $this->idField
         );
 
-        return $stmt->execute([
-            'name' => $name,
-            'id'   => $id,
-        ]);
+        // Ajouter l'identifiant aux paramètres
+        $data['id'] = $id;
+
+        // Préparer et exécuter
+        $stmt = $this->pdo->prepare($sql);
+        return $stmt->execute($data);
     }
 
-    /**
-     * Supprime un enregistrement par son identifiant.
-     *
-     * @param int $id Identifiant à supprimer
-     * @return bool True si suppression réussie
-     */
     public function delete(int $id): bool
     {
         $stmt = $this->pdo->prepare(
@@ -126,16 +140,29 @@ abstract class AbstractCrudModel implements CrudModelInterface
     }
 
     /**
-     * Vérifie si une entrée existe en base selon un nom donné.
+     * Vérifie si un enregistrement existe selon un champ spécifique.
      *
-     * @param string $name Le nom à rechercher.
-     * @return bool `true` si une entrée existe, `false` sinon.
+     * Le nom du champ doit être défini dans la propriété $allowedFields pour éviter
+     * toute injection SQL. Cette méthode effectue une requête avec une clause LIMIT 1
+     * pour une vérification rapide.
+     *
+     * @param string $field Nom du champ à tester (doit être autorisé)
+     * @param string|int $value Valeur à rechercher pour ce champ
+     * @param string[] $allowedFields Liste de champs autorisés
+     * @return bool Retourne true si un enregistrement existe, false sinon
+     * @throws InvalidArgumentException Si le champ fourni n’est pas autorisé
      */
-    public function existsByName(string $name): bool
+    public function existsByField(string $field, string | int $value, array $allowedFields): bool
     {
-        $sql  = "SELECT 1 FROM {$this->table} WHERE {$this->nameField} = :name LIMIT 1";
+        // Sécuriser le nom du champ pour éviter l'injection SQL
+        if (! in_array($field, $allowedFields, true)) {
+            throw new InvalidArgumentException("Champ non autorisé : $field");
+        }
+
+        $sql  = "SELECT 1 FROM {$this->table} WHERE {$field} = :value LIMIT 1";
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute(['name' => $name]);
+        $stmt->execute(['value' => $value]);
+
         return $stmt->fetchColumn() !== false;
     }
 }

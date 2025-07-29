@@ -20,7 +20,7 @@ class StatModel extends AbstractCrudModel
     protected string $idField = 'id_stat';
 
     /**
-     * @var string Nom du champ représentant le nom de la statistique.
+     * @var string[] Liste de champs autorisés
      */
-    protected string $nameField = 'name';
+    public const ALLOWED_FIELDS = ['id_stat', 'name'];
 }

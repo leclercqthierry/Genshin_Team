@@ -9,7 +9,7 @@ use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Traits\HandleFormValidation;
 use GenshinTeam\Utils\ErrorPresenterInterface;
 use GenshinTeam\Utils\PhpMailerSender;
-use GenshinTeam\Validation\Validator;
+use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -124,7 +124,7 @@ class ForgotPasswordController extends AbstractController
 
         $email = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
 
-        $validator = new Validator();
+        $validator = new FormValidator();
 
         $validator->validateRequired('email', $email, "L'adresse email est requise.");
         if ($validator->hasErrors()) {

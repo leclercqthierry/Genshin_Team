@@ -5,7 +5,6 @@ namespace Tests\TestCase;
 
 use GenshinTeam\Connexion\Database;
 use GenshinTeam\Controllers\StatController;
-use GenshinTeam\Models\Stat;
 use GenshinTeam\Models\StatModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;

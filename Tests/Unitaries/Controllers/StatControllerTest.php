@@ -3,7 +3,6 @@ declare (strict_types = 1);
 
 use GenshinTeam\Connexion\Database;
 use GenshinTeam\Controllers\StatController;
-use GenshinTeam\Models\Stat;
 use GenshinTeam\Models\StatModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;

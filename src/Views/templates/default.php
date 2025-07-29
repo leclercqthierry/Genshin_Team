@@ -115,7 +115,7 @@
             </nav>
         </header>
         <main
-            class="flex min-h-(--main-min-height) flex-col items-center justify-evenly"
+            class="flex min-h-(--main-min-height) flex-col items-center justify-evenly mx-2.5"
         >
             <?php echo $data['content'] ?>
         </main>

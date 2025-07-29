@@ -5,7 +5,6 @@ namespace Tests\TestCase;
 
 use GenshinTeam\Connexion\Database;
 use GenshinTeam\Controllers\ObtainingController;
-use GenshinTeam\Models\Obtaining;
 use GenshinTeam\Models\ObtainingModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;

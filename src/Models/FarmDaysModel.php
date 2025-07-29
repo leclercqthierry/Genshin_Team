@@ -17,14 +17,19 @@ class FarmDaysModel extends AbstractCrudModel
     protected string $table = 'zell_farm_days';
 
     /**
+     * @var string[] Liste de champs autorisés
+     */
+    public const ALLOWED_FIELDS = ['id_farm_days', 'days'];
+
+    /**
      * @var string Nom du champ identifiant principal.
      */
-    protected string $idField = 'id_farm_days';
+    protected string $idField = self::ALLOWED_FIELDS[0];
 
     /**
      * @var string Nom du champ représentant les jours de farm.
      */
-    protected string $nameField = 'days';
+    protected string $nameField = self::ALLOWED_FIELDS[1];
 
     /**
      * Récupère une entité métier FarmDays à partir de son identifiant.
@@ -62,7 +67,7 @@ class FarmDaysModel extends AbstractCrudModel
      */
     public function getAllFarmDays(): array
     {
-        $rows     = $this->getAll();
+        $rows     = $this->getAll(self::ALLOWED_FIELDS);
         $entities = [];
 
         foreach ($rows as $row) {

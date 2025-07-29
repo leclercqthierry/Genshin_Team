@@ -11,7 +11,7 @@ export class Validator {
 
     validateEmail(field, value, message) {
         const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-        if (value === null || !emailPattern.test(value.trim())) {
+        if (!emailPattern.test(value.trim())) {
             this.errors[field] = message;
         }
     }
@@ -23,14 +23,20 @@ export class Validator {
     }
 
     validateMinLength(field, value, min, message) {
-        if (value === null || value.trim().length < min) {
+        if (value.trim().length < min) {
+            this.errors[field] = message;
+        }
+    }
+
+    validateMaxLength(field, value, max, message) {
+        if (value.trim().length > max) {
             this.errors[field] = message;
         }
     }
 
     validatePattern(field, value, pattern, message) {
         const regex = new RegExp(pattern);
-        if (value === null || !regex.test(value)) {
+        if (!regex.test(value)) {
             this.errors[field] = message;
         }
     }
@@ -108,7 +114,13 @@ export class Validator {
 
             if (validator.hasErrors()) {
                 e.preventDefault();
+                const errorGlobalBox =
+                    document.querySelector('div[role="alert"]');
+                console.log(errorGlobalBox);
                 if (errorBox) errorBox.textContent = errors[inputName] || "";
+                if (errorGlobalBox) {
+                    errorGlobalBox.remove();
+                }
             }
         });
 

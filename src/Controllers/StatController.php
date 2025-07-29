@@ -4,12 +4,12 @@ declare (strict_types = 1);
 namespace GenshinTeam\Controllers;
 
 use GenshinTeam\Connexion\Database;
-use GenshinTeam\Models\Stat;
+use GenshinTeam\Entities\Stat;
 use GenshinTeam\Models\StatModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Utils\ErrorPresenterInterface;
-use GenshinTeam\Validation\Validator;
+use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -84,39 +84,12 @@ class StatController extends AbstractCrudController
      * Valide le champ statistique.
      *
      * @param string $stat
-     * @return Validator
+     * @return FormValidator
      */
-    protected function validateStat(string $stat): Validator
+    protected function validateStat(string $stat): FormValidator
     {
-        $validator = new Validator();
-
-        // Champ requis
-        $validator->validateRequired('stat', $stat, "Le champ statistique est obligatoire.");
-        if ($validator->hasErrors()) {
-            return $validator;
-        }
-
-        // Longueur minimale
-        $validator->validateMinLength('stat', $stat, 2, "La statistique doit avoir au moins 2 caractères.");
-        if ($validator->hasErrors()) {
-            return $validator;
-        }
-
-        // Pas de caractères spéciaux sauf % et +
-        $validator->validatePattern(
-            'stat',
-            $stat,
-            '/^[\w\s%+]+$/u',
-            "Lettres, chiffres, espaces, % ou + uniquement."
-        );
-        if ($validator->hasErrors()) {
-            return $validator;
-        }
-
-        // Unicité (si pas d'erreur précédente)
-        if ($this->model->existsByName($stat)) {
-            $validator->setError('stat', "Cette statistique existe déjà.");
-        }
+        $validator = new FormValidator();
+        $validator->validateInputText('name', $stat, Stat::class, 'name');
 
         return $validator;
     }
@@ -130,12 +103,12 @@ class StatController extends AbstractCrudController
     {
         try {
             $this->handleCrudAdd(
-                'stat',
+                'name',
                 function (string $v) {
                     $validator = $this->validateStat($v);
                     if ($validator->hasErrors()) {
-                        $this->addError('stat', $validator->getErrors()['stat'] ?? 'Erreur de validation');
-                        $this->setOld(['stat' => $v]);
+                        $this->addError('name', $validator->getErrors()['name'] ?? 'Erreur de validation');
+                        $this->setOld(['name' => $v]);
                         $this->showAddForm();
                         return;
                     }
@@ -145,6 +118,20 @@ class StatController extends AbstractCrudController
             );
         } catch (\Throwable $e) {
             $this->handleException($e);
+        }
+    }
+
+    /**
+     * Vérifie si la statistisque existe déjà. Si c'est le cas un message d'erreur est envoyé à la vue
+     * @param string Statistisque
+     */
+    private function statAlreadyExist(string $stat): void
+    {
+        if ($this->model->existsByField('name', $stat, StatModel::ALLOWED_FIELDS)) {
+            $this->addError('global', 'Cette statistisque existe déjà.');
+            $this->setOld(['name' => $stat]);
+            $this->showAddForm();
+            return;
         }
     }
 
@@ -160,7 +147,8 @@ class StatController extends AbstractCrudController
      */
     private function processAdd(string $stat): void
     {
-        $result = $this->model->add($stat);
+        $this->statAlreadyExist($stat);
+        $result = $this->model->add(['name' => $stat]);
 
         if ($result) {
             $this->addData('title', 'Succès');
@@ -168,7 +156,7 @@ class StatController extends AbstractCrudController
             $this->renderDefault();
         } else {
             $this->addError('global', 'Erreur lors de l\'ajout.');
-            $this->setOld(['stat' => $stat]);
+            $this->setOld(['name' => $stat]);
             $this->showAddForm();
         }
     }
@@ -210,12 +198,12 @@ class StatController extends AbstractCrudController
     {
         try {
             $this->handleCrudEdit(
-                'stat',
+                'name',
                 function (int $id, string $v) {
                     $validator = $this->validateStat($v);
                     if ($validator->hasErrors()) {
-                        $this->addError('stat', $validator->getErrors()['stat'] ?? 'Erreur de validation');
-                        $this->setOld(['stat' => $v]);
+                        $this->addError('name', $validator->getErrors()['name'] ?? 'Erreur de validation');
+                        $this->setOld(['name' => $v]);
                         $this->showEditForm($id);
                         return;
                     }
@@ -242,7 +230,9 @@ class StatController extends AbstractCrudController
      */
     private function processEdit(int $id, string $stat): void
     {
-        $result = $this->model->update($id, $stat);
+        $this->statAlreadyExist($stat);
+
+        $result = $this->model->update($id, ['name' => $stat]);
 
         if ($result) {
             $this->addData('title', 'Succès');
@@ -250,7 +240,7 @@ class StatController extends AbstractCrudController
             $this->renderDefault();
         } else {
             $this->addError('global', 'Erreur lors de la modification.');
-            $this->setOld(['stat' => $stat]);
+            $this->setOld(['name' => $stat]);
             $this->showEditForm($id);
         }
     }
@@ -265,7 +255,7 @@ class StatController extends AbstractCrudController
      */
     protected function showEditSelectForm(): void
     {
-        $all = $this->model->getAll();
+        $all = $this->model->getAll(StatModel::ALLOWED_FIELDS, 'name');
 
         $this->addData('title', 'Choisir la statistique à éditer');
         $this->addData('content', $this->renderer->render('partials/select-item', [
@@ -303,7 +293,7 @@ class StatController extends AbstractCrudController
         }
 
         $old = [
-            'stat' => $record['name'] ?? '',
+            'name' => $record['name'] ?? '',
         ];
 
         $this->addData('title', 'Éditer la statistique');
@@ -379,7 +369,7 @@ class StatController extends AbstractCrudController
      */
     protected function showDeleteSelectForm(): void
     {
-        $all = $this->model->getAll();
+        $all = $this->model->getAll(StatModel::ALLOWED_FIELDS, 'name');
 
         $this->addData('title', 'Choisir la statistique à supprimer');
         $this->addData('content', $this->renderer->render('partials/select-item', [
@@ -437,7 +427,7 @@ class StatController extends AbstractCrudController
     protected function showList(): void
     {
         try {
-            $all = $this->model->getAll();
+            $all = $this->model->getAll(StatModel::ALLOWED_FIELDS);
 
             $this->addData('title', 'Liste des statistiques');
             $this->addData('scripts', '

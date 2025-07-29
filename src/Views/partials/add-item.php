@@ -28,6 +28,7 @@
         method="POST"
         action="<?php echo htmlspecialchars($action); ?>"
         class="mb-5 flex flex-col items-start justify-around gap-[15px] rounded-[20px] bg-(--bg-secondary) px-[15px] py-[30px]"
+        enctype="multipart/form-data"
     >
     <?php
         $token = $_SESSION['csrf_token'] ?? '';
