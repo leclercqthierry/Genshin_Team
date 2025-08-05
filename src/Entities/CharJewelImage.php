@@ -5,6 +5,7 @@ declare (strict_types = 1);
 namespace GenshinTeam\Entities;
 
 use GenshinTeam\Traits\HasRarity;
+use GenshinTeam\Traits\ValidationRulesLoader;
 use GenshinTeam\Validation\EntityValidator;
 
 /**
@@ -22,6 +23,7 @@ class CharJewelImage
 {
 
     use HasRarity;
+    use ValidationRulesLoader;
 
     /**
      * Identifiant unique de l'image du joyau.
@@ -58,29 +60,21 @@ class CharJewelImage
      */
     private int $elementId;
 
-    private const NAME_MIN_LENGTH         = 3;
-    private const NAME_MAX_LENGTH         = 100;
-    private const NAME_PATTERN            = '/^[\p{L} ]{3,100}$/u';
-    private const TEXT_ERROR_NAME_PATTERN = "3 à 100 lettres (et accent) et espaces uniquement.";
-    private const PATH_MIN_LENGTH         = 3;
-    private const PATH_MAX_LENGTH         = 255;
-    private const PATH_PATTERN            = '/^[A-Za-z\/\-_]+$/u';
-    private const TEXT_ERROR_PATH_PATTERN = "Lettres non accentuées, / - et _";
+    /**
+     * Règles de validation chargées dynamiquement depuis le JSON.
+     * @var array<string, mixed>
+     */
+    private static array $rules = [];
 
-    public const VALIDATION_RULES = [
-        'name' => [
-            'min'     => self::NAME_MIN_LENGTH,
-            'max'     => self::NAME_MAX_LENGTH,
-            'pattern' => self::NAME_PATTERN,
-            'message' => self::TEXT_ERROR_NAME_PATTERN,
-        ],
-        'path' => [
-            'min'     => self::PATH_MIN_LENGTH,
-            'max'     => self::PATH_MAX_LENGTH,
-            'pattern' => self::PATH_PATTERN,
-            'message' => self::TEXT_ERROR_PATH_PATTERN,
-        ],
-    ];
+    /**
+     * Initialise les règles de validation à partir du JSON (une seule fois).
+     */
+    private static function loadRules(): void
+    {
+        if (empty(self::$rules)) {
+            self::$rules = self::getValidationRulesFor("CharJewelImage");
+        }
+    }
 
     /**
      * Initialise une nouvelle image de joyau avec toutes ses propriétés validées.
@@ -99,8 +93,28 @@ class CharJewelImage
      */
     public function __construct(string $name, string $imagePath, int $rarity, int $elementId, int $id = 0)
     {
-        EntityValidator::validateString('Nom de l\'image', $name, self::NAME_MIN_LENGTH, self::NAME_MAX_LENGTH, self::NAME_PATTERN);
-        EntityValidator::validateString('Chemin de l\'image', $imagePath, self::PATH_MIN_LENGTH, self::PATH_MAX_LENGTH, self::PATH_PATTERN);
+        self::loadRules();
+
+        /** @var array{min: int, max: int, pattern: string} $nameRules */
+        $nameRules = self::$rules['name'];
+
+        /** @var array{min: int, max: int, pattern: string} $pathRules */
+        $pathRules = self::$rules['path'];
+
+        EntityValidator::validateString(
+            'Nom de l\'image',
+            $name,
+            $nameRules['min'],
+            $nameRules['max'],
+            $nameRules['pattern']
+        );
+        EntityValidator::validateString(
+            'Chemin de l\'image',
+            $imagePath,
+            $pathRules['min'],
+            $pathRules['max'],
+            $pathRules['pattern']
+        );
         EntityValidator::validateId('élément ID', $elementId);
         EntityValidator::validateId('Image ID', $id);
 
@@ -144,7 +158,18 @@ class CharJewelImage
      */
     public function setName(string $name): void
     {
-        EntityValidator::validateString('Nom de l\'image', $name, self::NAME_MIN_LENGTH, self::NAME_MAX_LENGTH, self::NAME_PATTERN);
+        self::loadRules();
+
+        /** @var array{min: int, max: int, pattern: string} $nameRules */
+        $nameRules = self::$rules['name'];
+
+        EntityValidator::validateString(
+            'Nom de l\'image',
+            $name,
+            $nameRules['min'],
+            $nameRules['max'],
+            $nameRules['pattern']
+        );
         $this->name = $name;
     }
 
@@ -167,7 +192,18 @@ class CharJewelImage
      */
     public function setImagePath(string $imagePath): void
     {
-        EntityValidator::validateString('Chemin de l\'image', $imagePath, self::PATH_MIN_LENGTH, self::PATH_MAX_LENGTH, self::PATH_PATTERN);
+        self::loadRules();
+
+        /** @var array{min: int, max: int, pattern: string} $pathRules */
+        $pathRules = self::$rules['path'];
+
+        EntityValidator::validateString(
+            'Chemin de l\'image',
+            $imagePath,
+            $pathRules['min'],
+            $pathRules['max'],
+            $pathRules['pattern']
+        );
         $this->imagePath = $imagePath;
     }
 
@@ -193,7 +229,6 @@ class CharJewelImage
         if (! self::isValidRarity($rarity, self::getAvailableRarities())) {
             throw new \InvalidArgumentException('Image de joyau invalide !');
         }
-
         $this->rarity = $rarity;
     }
 

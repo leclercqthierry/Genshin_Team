@@ -115,27 +115,27 @@ class FormValidator
      * @throws \InvalidArgumentException Si l'entité n'a pas de règles de validation
      */
     public function validateInputText(string $fieldName, ?string $value, string $entityClass, string $property): void
-    {
-        /** @var array<string,array{min: int, max: int, pattern: string, message: string}> $rules */
-        $rules = $entityClass::VALIDATION_RULES;
-        $rule  = $rules[$property] ?? null;
-
-        if (! is_array($rule)) {
-            throw new \InvalidArgumentException("Règle de validation manquante pour la propriété : $property");
-        }
-
-        // Pattern
-        $this->validatePattern(
-            $fieldName,
-            $value,
-            $rule['pattern'],
-            $rule['message']
-        );
-
-        // Champ requis
-        $this->validateRequired($fieldName, $value, "Le champ est obligatoire.");
-
+{
+    if (!method_exists($entityClass, 'getValidationRulesFor')) {
+        throw new \InvalidArgumentException("La classe $entityClass ne fournit pas de méthode getValidationRulesFor().");
     }
+
+    $pos = strrpos($entityClass, '\\');
+    $entity = $pos !== false ? substr($entityClass, $pos + 1) : $entityClass;
+
+    /** @var array<string,array{min: int, max: int, pattern: string, message: string}> $rules */
+    $rules = $entityClass::getValidationRulesFor($entity);
+
+    $rule = $rules[$property] ?? null;
+
+    if (!is_array($rule)) {
+        throw new \InvalidArgumentException("Règle de validation manquante pour la propriété : $property");
+    }
+
+    $this->validatePattern($fieldName, $value, $rule['pattern'], $rule['message']);
+    $this->validateRequired($fieldName, $value, "Le champ est obligatoire.");
+}
+
 
     /**
      * Valide l'envoi d'un fichier via un champ de formulaire.
@@ -279,5 +279,4 @@ class FormValidator
     {
         return is_numeric($value) ? (int) $value : $default;
     }
-
 }

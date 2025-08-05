@@ -5,11 +5,11 @@ declare (strict_types = 1);
 namespace GenshinTeam\Controllers;
 
 use GenshinTeam\Entities\User;
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use GenshinTeam\Models\PasswordReset;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Traits\HandleFormValidation;
-use GenshinTeam\Utils\ErrorPresenterInterface;
 use GenshinTeam\Utils\PhpMailerSender;
 use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;

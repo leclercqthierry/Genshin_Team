@@ -5,10 +5,10 @@ namespace GenshinTeam\Controllers;
 
 use GenshinTeam\Controllers\AbstractController;
 use GenshinTeam\Entities\User;
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use GenshinTeam\Models\UserModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
-use GenshinTeam\Utils\ErrorPresenterInterface;
 use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
@@ -118,7 +118,7 @@ class RegisterController extends AbstractController
         ));
         $this->addData('scripts', '
             <script src="' . BASE_URL . '/public/assets/js/animation/arrow.js"></script>
-            <!--<script type="module" src="' . BASE_URL . '/public/assets/js/register-validator.js"></script>-->
+            <script type="module" src="' . BASE_URL . '/public/assets/js/register-validator.js"></script>
         ');
 
         try {

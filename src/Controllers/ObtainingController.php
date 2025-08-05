@@ -5,10 +5,10 @@ namespace GenshinTeam\Controllers;
 
 use GenshinTeam\Connexion\Database;
 use GenshinTeam\Entities\Obtaining;
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use GenshinTeam\Models\ObtainingModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
-use GenshinTeam\Utils\ErrorPresenterInterface;
 use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
@@ -124,7 +124,7 @@ class ObtainingController extends AbstractCrudController
 
     /**
      * Vérifie si les moyen d'obtention existent déjà. Si c'est le cas un message d'erreur est envoyé à la vue
-     * @param string Moyen d'obtention
+     * @param string $obtaining Moyen d'obtention
      */
     private function obtainingAlreadyExist(string $obtaining): void
     {

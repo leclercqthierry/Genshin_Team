@@ -3,6 +3,7 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Entities;
 
+use GenshinTeam\Traits\ValidationRulesLoader;
 use GenshinTeam\Validation\EntityValidator;
 
 /**
@@ -13,34 +14,59 @@ use GenshinTeam\Validation\EntityValidator;
  */
 class User
 {
+    use ValidationRulesLoader;
+
+    /**
+     * Identifdiant unique de l'utilisateur
+     *
+     * @var int $id
+     */
     private int $id;
+
+    /**
+     * Surnom/pseudo de l'utilisateur
+     *
+     * @var string $nickname
+     */
     private string $nickname;
+
+    /**
+     * Adresse email de l'utilisateur
+     *
+     * @var string $email
+     */
     private string $email;
+
+    /**
+     * Mot de passe de l'utilisateur
+     *
+     * @var string $password
+     */
     private string $password;
+
+    /**
+     * Code correspondant au rôle de l'utilisateur
+     *
+     * @var int $role
+     */
     private int $role;
 
-    private const NICKNAME_MIN_LENGTH = 4;
-    private const NICKNAME_MAX_LENGTH = 20;
-    private const NICKNAME_PATTERN    = '/^\w{4,20}$/';
-    private const NICKNAME_TEXT_ERROR = 'Votre pseudo: entre 4 et 20 caractères alphanumériques sans espaces ni accents ou caractères spéciaux (sauf underscore)!.';
+    /**
+     * Règles de validation chargées dynamiquement depuis le JSON.
+     *
+     * @var array<string, mixed> $rules
+     */
+    private static array $rules = [];
 
-    private const PASSWORD_MIN_LENGTH = 12;
-    private const PASSWORD_MAX_LENGTH = 60;
-    private const PASSWORD_PATTERN    = '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{12,60}$/';
-    private const PASSWORD_TEXT_ERROR = 'Le mot de passe doit contenir au moins un nombre, une lettre majuscule, une minuscule, un caractère spécial et comporter au moins 12 caractères (60 max).';
-
-    public const VALIDATION_RULES = [
-        'nickname' => [
-            'min'     => self::NICKNAME_MIN_LENGTH,
-            'max'     => self::NICKNAME_MAX_LENGTH,
-            'pattern' => self::NICKNAME_PATTERN,
-            'message' => self::NICKNAME_TEXT_ERROR],
-        'password' => [
-            'min'     => self::PASSWORD_MIN_LENGTH,
-            'max'     => self::PASSWORD_MAX_LENGTH,
-            'pattern' => self::PASSWORD_PATTERN,
-            'message' => self::PASSWORD_TEXT_ERROR],
-    ];
+    /**
+     * Initialise les règles de validation à partir du JSON (une seule fois)
+     */
+    private static function loadRules(): void
+    {
+        if (empty(self::$rules)) {
+            self::$rules = self::getValidationRulesFor("User");
+        }
+    }
 
     /**
      * @param int    $id     Identifiant unique de l'utilisateur
@@ -49,28 +75,39 @@ class User
      * @param string $password  Mot de passe de l'utilisateur
      * @param int    $role     Rôle de l'utilisateur (1: admin, 2: utilisateur)
      */
-    public function __construct(int $id, string $nickname, string $email, string $password, int $role = 2)
-    {
+    public function __construct(
+        int $id,
+        string $nickname,
+        string $email,
+        string $password,
+        int $role = 2
+    ) {
+        self::loadRules();
+
+        /** @var array{min:int, max:int, pattern:string} $nicknameRules */
+        $nicknameRules = self::$rules['nickname'];
+
+        /** @var array{min:int, max:int, pattern:string} $passwordRules*/
+        $passwordRules = self::$rules['password'];
+
         EntityValidator::validateId('User', $id);
         EntityValidator::validateString(
             'nickname',
             $nickname,
-            self::NICKNAME_MIN_LENGTH,
-            self::NICKNAME_MAX_LENGTH,
-            self::NICKNAME_PATTERN,
+            $nicknameRules['min'],
+            $nicknameRules['max'],
+            $nicknameRules['pattern']
         );
 
-        $email = filter_var($email, FILTER_VALIDATE_EMAIL);
-        if (! $email) {
-            throw new \InvalidArgumentException('email invalide !');
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \InvalidArgumentException('Email invalide');
         }
 
         EntityValidator::validateString(
-            'password',
-            $password,
-            self::PASSWORD_MIN_LENGTH,
-            self::PASSWORD_MAX_LENGTH,
-            self::PASSWORD_PATTERN,
+            'password', $password,
+            $passwordRules['min'],
+            $passwordRules['max'],
+            $passwordRules['pattern']
         );
 
         $this->id       = $id;

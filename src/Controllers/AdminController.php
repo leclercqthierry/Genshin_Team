@@ -3,10 +3,10 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Controllers;
 
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Traits\ExceptionHandlerTrait;
-use GenshinTeam\Utils\ErrorPresenterInterface;
 use Psr\Log\LoggerInterface;
 
 /**

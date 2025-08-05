@@ -44,7 +44,7 @@ class PhpMailerSender implements MailSenderInterface
         $message = "Bonjour,\n\nCliquez sur le lien suivant pour réinitialiser votre mot de passe :\n" . BASE_URL . "/reset-password?token=$token\n\nCe lien est valable 30 minutes.";
 
         $mail->isSMTP();
-        $mail->Host     = '192.168.0.24';
+        $mail->Host     = 'host.docker.internal'; // Récupère l'IP de l'hôte
         $mail->Port     = 1025;
         $mail->SMTPAuth = false;
         $mail->setFrom('no-reply@genshinteam.com', 'Support');

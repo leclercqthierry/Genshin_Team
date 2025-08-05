@@ -1,92 +1,95 @@
-import { Validator } from "./modules/Validator.js";
+import { setupForm } from "./modules/form-setup.js";
+import { enableRealtimeValidation } from "./modules/realtime-validation.js";
 
-document.addEventListener("DOMContentLoaded", function () {
-    const form = document.querySelector('form[action="reset-password"]');
-    if (!form) return;
+/**
+ * Initialise la validation du formulaire de réinitialisation de mot de passe.
+ *
+ * Cette fonction :
+ * - Récupère les règles de validation depuis une API distante
+ * - Crée des règles personnalisées pour le champ "password" et "confirm-password"
+ * - Configure la validation à la soumission via `setupForm`
+ * - Active la validation en temps réel via `enableRealtimeValidation`
+ *
+ * @async
+ * @function initValidation
+ * @returns {Promise<void>}
+ */
+async function initValidation() {
+    const response = await fetch("/api/getValidationRules.php");
+    const ruleset = await response.json();
+    const passwordConfig = ruleset.User.password;
 
-    const inputs = {
-        password: form.querySelector('input[name="password"]'),
-        confirmPassword: form.querySelector('input[name="confirm-password"]'),
-    };
-
-    const touched = {
-        password: false,
-        confirmPassword: false,
-    };
-
-    const submitBtn = form.querySelector('button[type="submit"]');
-    submitBtn.disabled = true;
-
-    const validator = new Validator();
-
-    function runValidation(fieldName) {
-        validator.clearErrors();
-
-        const password = inputs.password.value;
-        const confirmPassword = inputs.confirmPassword.value;
-
-        // Validation ciblée
-        switch (fieldName) {
-            case "password":
-                touched.password = true;
+    function createPasswordRules(config) {
+        return [
+            (field, value, validator) => {
                 validator.validateRequired(
-                    "password",
-                    password,
+                    field,
+                    value,
                     "Mot de passe requis.",
                 );
+                validator.validateMinLength(
+                    field,
+                    value,
+                    config.min,
+                    `Au moins ${config.min} caractères.`,
+                );
+                validator.validateMaxLength(
+                    field,
+                    value,
+                    config.max,
+                    `Au maximum ${config.max} caractères.`,
+                );
                 validator.validatePattern(
-                    "password",
-                    password,
-                    "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&]).{12,}$",
-                    "'Le mot de passe doit contenir au moins un nombre, une lettre majuscule, une minuscule, un caractère spécial et comporter au moins 12 caractères'",
+                    field,
+                    value,
+                    new RegExp(config.pattern.slice(1, -2), "u"),
+                    config.message,
                 );
-                break;
-
-            case "confirmPassword":
-                touched.confirmPassword = true;
-                validator.validateRequired(
-                    "confirm-password",
-                    confirmPassword,
-                    "Confirmation obligatoire.",
-                );
-                validator.validateMatch(
-                    "confirm-password",
-                    password,
-                    confirmPassword,
-                    "Les mots de passe ne correspondent pas.",
-                );
-                break;
-        }
-
-        // Affichage de l'erreur ciblée
-        const error =
-            validator.getErrors()[
-                fieldName === "confirmPassword"
-                    ? "confirm-password"
-                    : "password"
-            ];
-        const input = inputs[fieldName];
-        const errorEl = input?.parentNode?.querySelector(".js-error");
-        if (errorEl) errorEl.textContent = error || "";
-
-        // Activation du bouton seulement si tout est touché et valide
-        submitBtn.disabled =
-            Object.entries(touched).some(([field, value]) => !value) ||
-            validator.hasErrors();
+            },
+        ];
     }
 
-    // Validation live
-    Object.entries(inputs).forEach(([fieldName, input]) => {
-        input.addEventListener("input", () => runValidation(fieldName));
-        input.addEventListener("blur", () => runValidation(fieldName));
+    const rules = {
+        password: createPasswordRules(passwordConfig),
+        "confirm-password": [
+            (field, value, validator) => {
+                validator.validateRequired(
+                    field,
+                    value,
+                    "Confirmation obligatoire.",
+                );
+                const password = document.querySelector(
+                    'input[name="password"]',
+                ).value;
+                validator.validateMatch(
+                    field,
+                    password,
+                    value,
+                    "Les mots de passe ne correspondent pas.",
+                );
+            },
+        ],
+    };
+
+    setupForm({
+        formSelector: 'form[action="reset-password"]',
+        inputName: "password",
+        actionEdit: "reset-password",
+        rules: rules.password,
     });
 
-    // Validation finale au submit
-    form.addEventListener("submit", function (e) {
-        runValidation("password");
-        runValidation("confirmPassword");
-        if (validator.hasErrors()) {
-            e.preventDefault();
-        }
+    setupForm({
+        formSelector: 'form[action="reset-password"]',
+        inputName: "confirm-password",
+        actionEdit: "reset-password",
+        rules: rules["confirm-password"],
     });
-});
+
+    enableRealtimeValidation({
+        inputNames: ["password", "confirm-password"],
+        rules,
+        submitSelector: 'form[action="reset-password"] button[type="submit"]',
+    });
+}
+
+initValidation();

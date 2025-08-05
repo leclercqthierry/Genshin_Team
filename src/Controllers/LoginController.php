@@ -5,10 +5,10 @@ namespace GenshinTeam\Controllers;
 
 use GenshinTeam\Controllers\AbstractController;
 use GenshinTeam\Entities\User;
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use GenshinTeam\Models\UserModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
-use GenshinTeam\Utils\ErrorPresenterInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -286,6 +286,14 @@ class LoginController extends AbstractController
 
         $this->session->set('login_attempts', 0);
         $this->session->set('csrf_token', bin2hex(random_bytes(32)));
-        $this->redirect('index');
+
+        $userData = $this->session->get('user');
+
+        if (is_array($userData) && isset($userData['id_role']) && $userData['id_role'] === 1) {
+            $this->redirect('admin');
+        } else {
+            $this->redirect('index');
+        }
+
     }
 }

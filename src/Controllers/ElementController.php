@@ -7,11 +7,11 @@ namespace GenshinTeam\Controllers;
 use GenshinTeam\Connexion\Database;
 use GenshinTeam\Entities\CharJewelImage;
 use GenshinTeam\Entities\Element;
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use GenshinTeam\Models\ElementModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Traits\ImagePathTrait;
-use GenshinTeam\Utils\ErrorPresenterInterface;
 use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
@@ -172,21 +172,153 @@ class ElementController extends AbstractCrudController
 
     }
 
+    /**
+     * Vérifie si un objet avec un nom ou un chemin d'image existe déjà dans le modèle spécifié.
+     *
+     * Utilise les champs autorisés définis par la constante ALLOWED_FIELDS de l'entité passée.
+     * Si une correspondance est trouvée, une erreur est ajoutée, les données précédentes sont restaurées,
+     * et le formulaire d'ajout est réaffiché.
+     *
+     * @param string $name       Nom de l’objet à vérifier.
+     * @param string $imagePath  Chemin de l’image à vérifier.
+     * @param string $field      Champ à pré-remplir dans le formulaire en cas de doublon.
+     * @param string $model      Nom complet (FQCN) de la classe du modèle contenant la constante ALLOWED_FIELDS.
+     *
+     * @return void
+     */
     private function objectAlreadyExist(string $name, string $imagePath, string $field, string $model): void
     {
-        if ($this->model->existsByField('name', $name, $model::ALLOWED_FIELDS)) {
+        /** @var string[] $allowedFields */
+        $allowedFields = $model::ALLOWED_FIELDS;
+
+        if ($this->model->existsByField('name', $name, $allowedFields)) {
             $this->addError('global', $name . ' existe déjà !');
             $this->setOld([$field => $name]);
             $this->showAddForm();
             return;
         }
 
-        if ($this->model->existsByField('image_path', $imagePath, $model::ALLOWED_FIELDS)) {
+        if ($this->model->existsByField('image_path', $imagePath, $allowedFields)) {
             $this->addError('global', 'L\'image' . $imagePath . ' existe déjà !');
             $this->showAddForm();
             return;
 
         }
+    }
+
+    /**
+     * Traite l'image d'un élément en générant son chemin et en vérifiant son unicité.
+     *
+     * @param string $elementName Le nom de l'élément à traiter.
+     * @param array<string, array{name: string}> $uploadedFiles Tableau des fichiers uploadés, contenant au moins 'element-image' avec une clé 'name'.
+     *
+     * @return string Le chemin généré pour l'image de l'élément.
+     */
+    private function processElementImage(string $elementName, array $uploadedFiles): string
+    {
+        $elementImage = $this->generateImagePath(
+            $uploadedFiles['element-image']['name'],
+            PROJECT_ROOT,
+            'Elements/'
+        );
+
+        $this->objectAlreadyExist(
+            $elementName,
+            $elementImage,
+            'element-name',
+            'GenshinTeam\\Models\\ElementModel'
+        );
+
+        return $elementImage;
+    }
+
+    /**
+     * Traite les images de joyaux en générant leurs chemins et en vérifiant leur unicité.
+     *
+     * @param array<int, string> $jewelNames Tableau des noms de joyaux, indexés par rareté.
+     * @param array<string, array{name: string}> $uploadedFiles Tableau des fichiers uploadés, avec des clés comme 'jewel-image-1', 'jewel-image-2', etc.
+     *
+     * @return array<int, string> Tableau des chemins d'images générés, indexés par rareté.
+     */
+    private function processJewelImages(array $jewelNames, array $uploadedFiles): array
+    {
+        $jewelImages = [];
+
+        for ($i = 0; $i < $this->numberOfRarities; $i++) {
+            $rarity    = $this->rarities[$i];
+            $fieldName = 'jewel-image-' . $rarity;
+
+            $imagePath = $this->generateImagePath(
+                $uploadedFiles[$fieldName]['name'],
+                PROJECT_ROOT,
+                'Char_jewels/'
+            );
+
+            $this->objectAlreadyExist(
+                $jewelNames[$i],
+                $imagePath,
+                $fieldName,
+                'GenshinTeam\\Models\\CharJewelImageModel'
+            );
+
+            $jewelImages[$i] = $imagePath;
+        }
+
+        return $jewelImages;
+    }
+
+    /**
+     * Enregistre un élément avec son image et ses joyaux associés dans le modèle.
+     *
+     * @param string $elementName Nom de l'élément.
+     * @param string $elementImage Chemin de l'image de l'élément.
+     * @param array<int, string> $jewelNames Tableau des noms de joyaux, indexé par rareté.
+     * @param array<int, string> $jewelImages Tableau des chemins d'images de joyaux, indexé par rareté.
+     *
+     * @return void
+     */
+    private function saveElement(string $elementName, string $elementImage, array $jewelNames, array $jewelImages): void
+    {
+        $this->elementModel->addElement(
+            $elementName,
+            $elementImage,
+            $this->rarities,
+            $jewelNames,
+            $jewelImages
+        );
+    }
+
+    /**
+     * Sauvegarde les fichiers d'image uploadés pour l'élément et ses joyaux.
+     *
+     * @param array<string, array{tmp_name: string}> $uploadedFiles Tableau des fichiers uploadés, contenant les clés 'element-image' et 'jewel-image-{rarity}'.
+     * @param string $elementImage Chemin de destination pour l'image de l'élément.
+     * @param array<int, string> $jewelImages Tableaux des chemins de destination pour les images de joyaux, indexés par rareté.
+     *
+     * @return void
+     */
+    private function saveImages(array $uploadedFiles, string $elementImage, array $jewelImages): void
+    {
+        move_uploaded_file($uploadedFiles['element-image']['tmp_name'], $elementImage);
+
+        for ($i = 0; $i < $this->numberOfRarities; $i++) {
+            $rarity    = $this->rarities[$i];
+            $fieldName = 'jewel-image-' . $rarity;
+
+            move_uploaded_file($uploadedFiles[$fieldName]['tmp_name'], $jewelImages[$i]);
+        }
+    }
+
+    /**
+     * Affiche un message de succès après l'ajout d'un élément.
+     *
+     * @return void
+     */
+    private function showSuccessMessage(): void
+    {
+        $this->addData('title', 'Succès');
+        $this->addData('content', '<div role="alert">élément ajouté !</div>');
+        $this->renderDefault();
     }
 
     // --- AJOUT ---
@@ -196,56 +328,41 @@ class ElementController extends AbstractCrudController
      */
     protected function handleAdd(): void
     {
-        // Vérification du token csrf
-        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-            if (! $this->verifyCsrfOrShowError(fn() => $this->showAddForm())) {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            $this->showAddForm();
+            return;
+        }
+
+        if (! $this->verifyCsrfOrShowError(fn() => $this->showAddForm())) {
+            return;
+        }
+
+        try {
+            $textFieldsValues = $this->getTextFields();
+            $elementName      = $textFieldsValues[0];
+
+            /** @var array<int, string> $jewelNames */
+            $jewelNames = array_values(array_slice($textFieldsValues, 1));
+
+            $validator = $this->validateElementFields($elementName, $jewelNames, $this->rarities);
+            if ($validator->hasErrors()) {
+                $this->handleValidationErrors($validator, $elementName, $jewelNames);
                 return;
             }
 
-            // Récupération et nettoyage des champs text postés
-            $textFieldsValues = $this->getTextFields();
+            /** @var array<string, array{name: string, tmp_name: string}> $uploadedFiles */
+            $uploadedFiles = $_FILES;
 
-            $elementName = $textFieldsValues[0];
-            $jewelNames  = array_slice($textFieldsValues, 1);
+            $elementImage = $this->processElementImage($elementName, $uploadedFiles);
+            $jewelImages  = $this->processJewelImages($jewelNames, $uploadedFiles);
 
-            try {
-                // Validation du formulaire
-                $validator = $this->validateElementFields($elementName, $jewelNames, $this->rarities);
+            $this->saveElement($elementName, $elementImage, $jewelNames, $jewelImages);
+            $this->saveImages($uploadedFiles, $elementImage, $jewelImages);
 
-                // Gestion des erreurs de validation
-                if ($validator->hasErrors()) {
-                    $this->handleValidationErrors($validator, $elementName, $jewelNames);
-                }
+            $this->showSuccessMessage();
 
-                // Unicité des noms et images
-                $elementImage = $this->generateImagePath($_FILES['element-image']['name'], PROJECT_ROOT, 'Elements/');
-                $this->objectAlreadyExist($elementName, $elementImage, 'element-name', 'GenshinTeam\\Models\\ElementModel');
-
-                for ($i = 0; $i < $this->numberOfRarities; $i++) {
-                    $jewelImages[$i] = $this->generateImagePath($_FILES['jewel-image-' . $this->rarities[$i]]['name'], PROJECT_ROOT, 'Char_jewels/');
-                    $this->objectAlreadyExist($jewelNames[$i], $jewelImages[$i], 'jewel-image-' . $this->rarities[$i], 'GenshinTeam\\Models\\CharJewelImageModel');
-                }
-
-                // Enregistrement en BDD
-                $this->elementModel->addElement($elementName, $elementImage, $this->rarities, $jewelNames, $jewelImages);
-
-                // Enregistrement des images sur le serveur
-                // Pas de vérification préalable puisque le chemin existerait déjà en BDD (cas traité)
-                move_uploaded_file($_FILES['element-image']['tmp_name'], $elementImage);
-                for ($i = 0; $i < $this->numberOfRarities; $i++) {
-                    move_uploaded_file($_FILES['jewel-image-' . $this->rarities[$i]]['tmp_name'], $jewelImages[$i]);
-                }
-
-                $this->addData('title', 'Succès');
-                $this->addData('content', '<div role="alert">élément ajouté !</div>');
-                $this->renderDefault();
-
-            } catch (\Throwable $e) {
-                $this->handleException($e);
-            }
-
-        } else {
-            $this->showAddForm();
+        } catch (\Throwable $e) {
+            $this->handleException($e);
         }
     }
 
@@ -264,6 +381,7 @@ class ElementController extends AbstractCrudController
         ]));
         $this->addData('scripts', '
             <script src="' . BASE_URL . '/public/assets/js/animation/arrow.js"></script>
+            <script src="' . BASE_URL . '/public/assets/js/preview-img.js"></script>
             <script type="module" src="' . BASE_URL . '/public/assets/js/element-validator.js"></script>
         ');
 

@@ -1,126 +1,154 @@
+import { setupForm } from "./modules/form-setup.js";
+import { enableRealtimeValidation } from "./modules/realtime-validation.js";
+
 /**
- * Ce fichier gère la validation du formulaire d'inscription.
- * Il utilise la classe Validator pour valider les champs du formulaire.
- * Chaque champ est validé à la fois lors de la saisie et à la soumission du formulaire.
- * Les erreurs sont affichées en temps réel sous chaque champ.
- * Le bouton de soumission est désactivé tant que des erreurs sont présentes ou que des champs requis ne sont pas remplis.
+ * Initialise la validation du formulaire d'inscription utilisateur.
+ *
+ * Cette fonction :
+ * - Récupère dynamiquement les règles de validation depuis une API
+ * - Crée des règles personnalisées pour les champs : nickname, email, password, confirm-password
+ * - Configure la validation à la soumission via `setupForm`
+ * - Active la validation en temps réel via `enableRealtimeValidation`
+ *
+ * @async
+ * @function initValidation
+ * @returns {Promise<void>}
  */
-import { Validator } from "./modules/Validator.js";
-
-document.addEventListener("DOMContentLoaded", function () {
-    const form = document.querySelector('form[action="register"]');
-    if (!form) return;
-
-    const inputs = {
-        nickname: form.querySelector('input[name="nickname"]'),
-        email: form.querySelector('input[name="email"]'),
-        password: form.querySelector('input[name="password"]'),
-        confirmPassword: form.querySelector('input[name="confirm-password"]'),
-    };
-
-    const touched = {
-        nickname: false,
-        email: false,
-        password: false,
-        confirmPassword: false,
-    };
-
-    const submitBtn = form.querySelector('button[type="submit"]');
-    submitBtn.disabled = true;
-
-    const validator = new Validator();
+async function initValidation() {
+    const response = await fetch("/api/getValidationRules.php");
+    const ruleset = await response.json();
+    const userConfig = ruleset.User;
 
     /**
-     * Fonction de validation des champs du formulaire.
-     * @param {string} fieldName - Le nom du champ à valider.
+     * Crée les règles de validation pour le champ "nickname".
+     *
+     * @param {Object} config - Configuration des règles.
+     * @returns {Function[]} Tableau de fonctions de validation.
      */
-    function runValidation(fieldName) {
-        validator.clearErrors();
-
-        const nickname = inputs.nickname.value;
-        const email = inputs.email.value;
-        const password = inputs.password.value;
-        const confirmPassword = inputs.confirmPassword.value;
-
-        // Valider uniquement le champ passé en paramètre
-        switch (fieldName) {
-            case "nickname":
-                touched.nickname = true;
-                validator.validateRequired(
-                    "nickname",
-                    nickname,
-                    "Pseudo requis.",
+    function createNicknameRules(config) {
+        return [
+            (field, value, validator) => {
+                validator.validateRequired(field, value, "Pseudo requis.");
+                validator.validateMinLength(
+                    field,
+                    value,
+                    config.min,
+                    `Au moins ${config.min} caractères.`,
+                );
+                validator.validateMaxLength(
+                    field,
+                    value,
+                    config.max,
+                    `Au maximum ${config.max} caractères.`,
                 );
                 validator.validatePattern(
-                    "nickname",
-                    nickname,
-                    "^\\w{4,20}$",
-                    "Votre pseudo: entre 4 et 20 caractères alphanumériques sans espaces ni accents ou caractères spéciaux (sauf underscore)!.",
+                    field,
+                    value,
+                    new RegExp(config.pattern.slice(1, -2), "u"),
+                    config.message,
                 );
-                break;
-
-            case "email":
-                touched.email = true;
-                validator.validateRequired("email", email, "Email requis.");
-                validator.validateEmail("email", email, "Email invalide.");
-                break;
-
-            case "password":
-                touched.password = true;
-                validator.validateRequired(
-                    "password",
-                    password,
-                    "Mot de passe requis.",
-                );
-                validator.validatePattern(
-                    "password",
-                    password,
-                    "/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{12,60}$/",
-                    "'Le mot de passe doit contenir au moins un nombre, une lettre majuscule, une minuscule, un caractère spécial et comporter au moins 12 caractères (60 max).'",
-                );
-                break;
-
-            case "confirmPassword":
-                touched.confirmPassword = true;
-                validator.validateRequired(
-                    "confirm-password",
-                    confirmPassword,
-                    "Confirmation requise.",
-                );
-                validator.validateMatch(
-                    "confirm-password",
-                    password,
-                    confirmPassword,
-                    "Les mots de passe ne correspondent pas.",
-                );
-                break;
-        }
-
-        // Affichage de l'erreur uniquement pour le champ en question
-        const error =
-            validator.getErrors()[
-                fieldName === "confirmPassword" ? "confirm-password" : fieldName
-            ];
-        const input = inputs[fieldName];
-        const errorEl = input?.parentNode?.querySelector(".js-error");
-        if (errorEl) errorEl.textContent = error || "";
-
-        // Mise à jour du bouton submit
-        submitBtn.disabled =
-            Object.entries(touched).some(([field, value]) => !value) ||
-            validator.hasErrors();
+            },
+        ];
     }
 
-    Object.entries(inputs).forEach(([fieldName, input]) => {
-        input.addEventListener("input", () => runValidation(fieldName));
-        input.addEventListener("blur", () => runValidation(fieldName));
+    /**
+     * Crée les règles de validation pour le champ "password".
+     *
+     * @param {Object} config - Configuration des règles.
+     * @returns {Function[]} Tableau de fonctions de validation.
+     */
+    function createPasswordRules(config) {
+        return [
+            (field, value, validator) => {
+                validator.validateRequired(
+                    field,
+                    value,
+                    "Mot de passe requis.",
+                );
+                validator.validateMinLength(
+                    field,
+                    value,
+                    config.min,
+                    `Au moins ${config.min} caractères.`,
+                );
+                validator.validateMaxLength(
+                    field,
+                    value,
+                    config.max,
+                    `Au maximum ${config.max} caractères.`,
+                );
+                validator.validatePattern(
+                    field,
+                    value,
+                    new RegExp(config.pattern.slice(1, -2), "u"),
+                    config.message,
+                );
+            },
+        ];
+    }
+
+    const rules = {
+        nickname: createNicknameRules(userConfig.nickname),
+        password: createPasswordRules(userConfig.password),
+        email: [
+            (field, value, validator) => {
+                validator.validateRequired(field, value, "Email requis.");
+                validator.validateEmail(field, value, "Email invalide.");
+            },
+        ],
+        "confirm-password": [
+            (field, value, validator) => {
+                validator.validateRequired(
+                    field,
+                    value,
+                    "Confirmation requise.",
+                );
+                const password = document.querySelector(
+                    'input[name="password"]',
+                ).value;
+                validator.validateMatch(
+                    field,
+                    password,
+                    value,
+                    "Les mots de passe ne correspondent pas.",
+                );
+            },
+        ],
+    };
+
+    setupForm({
+        formSelector: 'form[action="register"]',
+        inputName: "nickname",
+        actionEdit: "register",
+        rules: rules.nickname,
     });
 
-    // Validation finale au submit
-    form.addEventListener("submit", function (e) {
-        runValidation();
-        if (validator.hasErrors()) {
-            e.preventDefault();
-        }
+    setupForm({
+        formSelector: 'form[action="register"]',
+        inputName: "password",
+        actionEdit: "register",
+        rules: rules.password,
     });
-});
+
+    setupForm({
+        formSelector: 'form[action="register"]',
+        inputName: "email",
+        actionEdit: "register",
+        rules: rules.email,
+    });
+
+    setupForm({
+        formSelector: 'form[action="register"]',
+        inputName: "confirm-password",
+        actionEdit: "register",
+        rules: rules["confirm-password"],
+    });
+
+    enableRealtimeValidation({
+        inputNames: ["nickname", "email", "password", "confirm-password"],
+        rules,
+        submitSelector: 'form[action="register"] button[type="submit"]',
+    });
+}
+
+initValidation();

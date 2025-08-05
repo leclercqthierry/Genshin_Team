@@ -5,11 +5,11 @@ namespace GenshinTeam\Controllers;
 
 use GenshinTeam\Connexion\Database;
 use GenshinTeam\Entities\FarmDays;
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use GenshinTeam\Models\FarmDaysModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
 use GenshinTeam\Traits\HandleFormValidation;
-use GenshinTeam\Utils\ErrorPresenterInterface;
 use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
@@ -139,7 +139,7 @@ class FarmDaysController extends AbstractCrudController
     /**
      * Vérifie si les jours de farm existent déjà. Si c'est le cas un message d'erreur est envoyé à la vue
      * @param array<int, string> $days Liste des jours valides sélectionnés par l'utilisateur
-     * @param string Jours formatés en string
+     * @param string $daysString Jours formatés en string
      */
     private function farmDaysAlreadyExist(array $days, string $daysString): void
     {

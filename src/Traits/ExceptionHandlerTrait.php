@@ -3,8 +3,8 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Traits;
 
-use GenshinTeam\Utils\ErrorHandler;
-use GenshinTeam\Utils\ErrorPresenterInterface;
+use GenshinTeam\Errors\Handler\ErrorHandler;
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 

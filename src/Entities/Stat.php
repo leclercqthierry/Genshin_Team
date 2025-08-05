@@ -4,6 +4,7 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Entities;
 
+use GenshinTeam\Traits\ValidationRulesLoader;
 use GenshinTeam\Validation\EntityValidator;
 
 /**
@@ -14,6 +15,7 @@ use GenshinTeam\Validation\EntityValidator;
  */
 class Stat
 {
+    use ValidationRulesLoader;
     /**
      * Identifiant unique d'une statistique.
      *
@@ -28,17 +30,21 @@ class Stat
      */
     private string $name;
 
-    private const MIN_LENGTH         = 2;
-    private const MAX_LENGTH         = 50;
-    private const PATTERN            = '/^[\w\s%+]+$/u';
-    private const TEXT_ERROR_PATTERN = "Lettres, chiffres, espaces, % ou + uniquement.";
+    /**
+     * Règles de validation chargées dynamiquement depuis le JSON.
+     * @var array<string, mixed>
+     */
+    private static array $rules = [];
 
-    public const VALIDATION_RULES = ['name' => [
-        'min'     => self::MIN_LENGTH,
-        'max'     => self::MAX_LENGTH,
-        'pattern' => self::PATTERN,
-        'message' => self::TEXT_ERROR_PATTERN,
-    ]];
+    /**
+     * Initialise les règles de validation à partir du JSON (une seule fois).
+     */
+    private static function loadRules(): void
+    {
+        if (empty(self::$rules)) {
+            self::$rules = self::getValidationRulesFor("Stat");
+        }
+    }
 
     /**
      * Constructeur de la classe Stat.
@@ -49,13 +55,19 @@ class Stat
      */
     public function __construct(string $name, int $id = 0)
     {
+
+        self::loadRules();
+
+        /** @var array{min: int, max:int, pattern:string} $nameRules */
+        $nameRules = self::$rules['name'];
+
         EntityValidator::validateId('Stat', $id);
         EntityValidator::validateString(
             'Statistique',
             $name,
-            self::MIN_LENGTH,
-            self::MAX_LENGTH,
-            self::PATTERN
+            $nameRules['min'],
+            $nameRules['max'],
+            $nameRules['pattern']
         );
 
         $this->name = $name;
@@ -90,12 +102,17 @@ class Stat
      */
     public function setStat(string $stat): void
     {
+        self::loadRules();
+
+        /** @var array{min: int, max:int, pattern:string} $nameRules */
+        $nameRules = self::$rules;
+
         EntityValidator::validateString(
             'Statistique',
             $stat,
-            self::MIN_LENGTH,
-            self::MAX_LENGTH,
-            self::PATTERN
+            $nameRules['min'],
+            $nameRules['max'],
+            $nameRules['pattern']
         );
 
         $this->name = $stat;

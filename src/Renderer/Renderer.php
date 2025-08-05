@@ -13,7 +13,7 @@ use Exception;
  *
  * @package GenshinTeam
  */
-class Renderer
+class Renderer implements RendererInterface
 {
 
     /**

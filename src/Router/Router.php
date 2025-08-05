@@ -6,9 +6,9 @@ namespace GenshinTeam\Router;
 use Exception;
 use GenshinTeam\Controllers\AbstractController;
 use GenshinTeam\Controllers\NotFoundController;
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
-use GenshinTeam\Utils\ErrorPresenterInterface;
 use Psr\Log\LoggerInterface;
 
 /**

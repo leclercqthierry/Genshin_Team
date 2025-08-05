@@ -4,8 +4,8 @@ declare (strict_types = 1);
 namespace GenshinTeam\Models;
 
 use GenshinTeam\Models\Interfaces\CrudModelInterface;
-use InvalidArgumentException;
 use PDO;
+use PDOException;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -38,6 +38,18 @@ abstract class AbstractCrudModel implements CrudModelInterface
         $this->logger = $logger;
     }
 
+    /**
+     * Insère une nouvelle ligne dans la table en fonction des données fournies.
+     *
+     * Génère automatiquement les noms de colonnes et les placeholders à partir des clés du tableau.
+     * Construit et exécute une requête préparée sécurisée pour éviter les injections SQL.
+     *
+     * @param array<string, mixed> $data Tableau associatif de données à insérer (clé = nom de colonne).
+     *
+     * @return bool Retourne true si l’insertion a réussi, false sinon.
+     *
+     * @throws PDOException Si la requête échoue ou que la base déclenche une erreur.
+     */
     public function add(array $data): bool
     {
         // Extraire les noms de colonnes et les placeholders
@@ -65,15 +77,15 @@ abstract class AbstractCrudModel implements CrudModelInterface
      *
      * @param string[] $allowedFields Liste de champs autorisés
      * @param string|null $orderBy Champ utilisé pour trier les résultats. Doit faire partie des champs autorisés.
-     * @return array<string,string|int> Liste des enregistrements sous forme de tableaux associatifs.
-     * @throws InvalidArgumentException Si le champ de tri n’est pas autorisé.
-     * @throws RuntimeException En cas d’échec de la requête SQL.
+     * @return array<int, array<string, string|int>> Liste des enregistrements sous forme de tableaux associatifs.
+     * @throws \InvalidArgumentException Si le champ de tri n’est pas autorisé.
+     * @throws \RuntimeException En cas d’échec de la requête SQL.
      */
     public function getAll(array $allowedFields, ?string $orderBy = null): array
     {
 
         if ($orderBy !== null && ! in_array($orderBy, $allowedFields, true)) {
-            throw new InvalidArgumentException("Champ non autorisé : $orderBy");
+            throw new \InvalidArgumentException("Champ non autorisé : $orderBy");
         }
 
         $sql = "SELECT * FROM {$this->table} ORDER BY ";
@@ -84,7 +96,10 @@ abstract class AbstractCrudModel implements CrudModelInterface
             throw new \RuntimeException("Erreur lors de la requête SQL");
         }
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        /** @var array<int, array<string, int|string>> $results */
+        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return $results;
     }
 
     /**
@@ -150,13 +165,13 @@ abstract class AbstractCrudModel implements CrudModelInterface
      * @param string|int $value Valeur à rechercher pour ce champ
      * @param string[] $allowedFields Liste de champs autorisés
      * @return bool Retourne true si un enregistrement existe, false sinon
-     * @throws InvalidArgumentException Si le champ fourni n’est pas autorisé
+     * @throws \InvalidArgumentException Si le champ fourni n’est pas autorisé
      */
     public function existsByField(string $field, string | int $value, array $allowedFields): bool
     {
         // Sécuriser le nom du champ pour éviter l'injection SQL
         if (! in_array($field, $allowedFields, true)) {
-            throw new InvalidArgumentException("Champ non autorisé : $field");
+            throw new \InvalidArgumentException("Champ non autorisé : $field");
         }
 
         $sql  = "SELECT 1 FROM {$this->table} WHERE {$field} = :value LIMIT 1";
@@ -164,5 +179,22 @@ abstract class AbstractCrudModel implements CrudModelInterface
         $stmt->execute(['value' => $value]);
 
         return $stmt->fetchColumn() !== false;
+    }
+
+    /**
+     * Récupère la liste des champs autorisés pour une entité donnée.
+     *
+     * Cette méthode accède à la constante ALLOWED_FIELDS définie dans la classe de l'entité
+     * et la retourne sous forme de tableau.
+     *
+     * @param string $entity Le nom complet de la classe de l'entité (avec namespace).
+     *
+     * @return array<string> Un tableau contenant les noms des champs autorisés.
+     */
+    public function getAllowedFields(string $entity): array
+    {
+        /** @var string[] $allowedFields */
+        $allowedFields = $entity::ALLOWED_FIELDS;
+        return $allowedFields;
     }
 }

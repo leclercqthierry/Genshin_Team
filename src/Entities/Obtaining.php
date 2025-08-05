@@ -4,6 +4,7 @@ declare (strict_types = 1);
 
 namespace GenshinTeam\Entities;
 
+use GenshinTeam\Traits\ValidationRulesLoader;
 use GenshinTeam\Validation\EntityValidator;
 
 /**
@@ -14,31 +15,36 @@ use GenshinTeam\Validation\EntityValidator;
  */
 class Obtaining
 {
+    use ValidationRulesLoader;
     /**
      * Identifiant unique d'un moyen d'obtention.
      *
-     * @var int
+     * @var int $id
      */
     private int $id;
 
     /**
      * nom du moyen d'obtention.
      *
-     * @var string
+     * @var string $name
      */
     private string $name;
 
-    private const MIN_LENGTH         = 4;
-    private const MAX_LENGTH         = 50;
-    private const PATTERN            = '/^[\p{L} ]{4,50}$/u';
-    private const TEXT_ERROR_PATTERN = "4 à 50 Lettres (accentuées inclues) et espaces uniquement.";
+    /**
+     * Règles de validation chargées dynamiquement depuis le JSON.
+     * @var array<string, mixed> $rules
+     */
+    private static array $rules = [];
 
-    public const VALIDATION_RULES = ['name' => [
-        'min'     => self::MIN_LENGTH,
-        'max'     => self::MAX_LENGTH,
-        'pattern' => self::PATTERN,
-        'message' => self::TEXT_ERROR_PATTERN,
-    ]];
+    /**
+     * Initialise les règles de validation à partir du JSON (une seule fois)
+     */
+    private static function loadRules(): void
+    {
+        if (empty(self::$rules)) {
+            self::$rules = self::getValidationRulesFor("Obtaining");
+        }
+    }
 
     /**
      * Constructeur de la classe Obtaining.
@@ -49,13 +55,18 @@ class Obtaining
      */
     public function __construct(string $name, int $id = 0)
     {
+        self::loadRules();
+
+        /** @var array{min:int, max:int, pattern:string} $nameRules */
+        $nameRules = self::$rules['name'];
+
         EntityValidator::validateId('Obtaining', $id);
         EntityValidator::validateString(
             'Nom du moyen d\'obtention',
             $name,
-            self::MIN_LENGTH,
-            self::MAX_LENGTH,
-            self::PATTERN
+            $nameRules['min'],
+            $nameRules['max'],
+            $nameRules['pattern']
         );
 
         $this->name = $name;
@@ -89,12 +100,15 @@ class Obtaining
      */
     public function setObtaining(string $obtaining): void
     {
+        /** @var array{min:int, max:int, pattern:string} $nameRules */
+        $nameRules = self::$rules['name'];
+
         EntityValidator::validateString(
             'Nom du moyen d\'obtention',
             $obtaining,
-            self::MIN_LENGTH,
-            self::MAX_LENGTH,
-            self::PATTERN
+            $nameRules['min'],
+            $nameRules['max'],
+            $nameRules['pattern']
         );
 
         $this->name = $obtaining;

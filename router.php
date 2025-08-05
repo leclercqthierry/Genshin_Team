@@ -1,17 +1,25 @@
 <?php
 declare (strict_types = 1);
 
-require_once __DIR__ . '/constants.php';
-require_once PROJECT_ROOT . '/vendor/autoload.php';
+// require_once __DIR__ . '/constants.php';
+// require_once PROJECT_ROOT . '/vendor/autoload.php';
+require_once __DIR__ . '/bootstrap.php';
 
+use GenshinTeam\Errors\Handler\ErrorHandler;
+use GenshinTeam\Errors\Presenter\ErrorPresenter;
+use GenshinTeam\Errors\Presenter\NullErrorPresenter;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Router\Router;
 use GenshinTeam\Session\SessionManager;
-use GenshinTeam\Utils\ErrorHandler;
-use GenshinTeam\Utils\ErrorPresenter;
-use GenshinTeam\Utils\NullErrorPresenter;
 use Monolog\Handler\StreamHandler;
 use Psr\Log\LogLevel;
+
+$requestUri = $_SERVER['REQUEST_URI'];
+
+if ($requestUri === '/api/getValidationRules.php') {
+    require PROJECT_ROOT . '/src/Validation/getValidationRules.php';
+    exit;
+}
 
 // Instancie le logger PSR-3 (ici, Monolog)
 $logger = new \Monolog\Logger('app');

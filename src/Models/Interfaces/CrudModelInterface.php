@@ -38,7 +38,7 @@ interface CrudModelInterface
      *
      * @param string[] $allowedFields Liste de champs autorisés
      * @param string|null $orderBy Champ utilisé pour trier les résultats. Doit faire partie des champs autorisés.
-     * @return array<string, string|int> Liste des enregistrements sous forme de tableaux associatifs.
+     * @return array<int, array<string, string|int>> Liste des enregistrements sous forme de tableaux associatifs.
      */
     public function getAll(array $allowedFields, ?string $orderBy = null): array;
 
@@ -63,7 +63,7 @@ interface CrudModelInterface
      *
      * @param string $field Nom du champ à tester (doit être autorisé)
      * @param string|int $value Valeur à rechercher pour ce champ
-     * @param string[] $alloawedFields Liste de champs autorisés
+     * @param string[] $allowedFields Liste de champs autorisés
      * @return bool Retourne true si un enregistrement existe, false sinon
      */
     public function existsByField(string $field, string | int $value, array $allowedFields): bool;

@@ -5,10 +5,10 @@ namespace GenshinTeam\Controllers;
 
 use GenshinTeam\Connexion\Database;
 use GenshinTeam\Entities\Stat;
+use GenshinTeam\Errors\Presenter\ErrorPresenterInterface;
 use GenshinTeam\Models\StatModel;
 use GenshinTeam\Renderer\Renderer;
 use GenshinTeam\Session\SessionManager;
-use GenshinTeam\Utils\ErrorPresenterInterface;
 use GenshinTeam\Validation\FormValidator;
 use Psr\Log\LoggerInterface;
 
@@ -122,13 +122,13 @@ class StatController extends AbstractCrudController
     }
 
     /**
-     * Vérifie si la statistisque existe déjà. Si c'est le cas un message d'erreur est envoyé à la vue
-     * @param string Statistisque
+     * Vérifie si la statistique existe déjà. Si c'est le cas un message d'erreur est envoyé à la vue
+     * @param string $stat Statistique
      */
     private function statAlreadyExist(string $stat): void
     {
         if ($this->model->existsByField('name', $stat, StatModel::ALLOWED_FIELDS)) {
-            $this->addError('global', 'Cette statistisque existe déjà.');
+            $this->addError('global', 'Cette statistique existe déjà.');
             $this->setOld(['name' => $stat]);
             $this->showAddForm();
             return;

@@ -1,0 +1,71 @@
+{
+    "User": {
+        "nickname": {
+            "min": 4,
+            "max": 20,
+            "pattern": "/^\\w{4,20}$/u",
+            "message": "4 à 20 caractères alphanumériques sans espaces ni accents ou caractères spéciaux (sauf underscore)!."
+        },
+        "password": {
+            "min": 12,
+            "max": 60,
+            "pattern": "/^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[\\W_]).{12,60}$/",
+            "message": "Le mot de passe doit contenir au moins un nombre, une lettre majuscule, une minuscule, un caractère spécial et comporter au moins 12 caractères (60 max)."
+        }
+    },
+    "FarmDays": {
+        "validDays": [
+            "Lundi",
+            "Mardi",
+            "Mercredi",
+            "Jeudi",
+            "Vendredi",
+            "Samedi",
+            "Dimanche"
+        ]
+    },
+    "Obtaining": {
+        "name": {
+            "min": 4,
+            "max": 50,
+            "pattern": "/^[\\p{L} ]{4,50}$/u",
+            "message": "4 à 50 lettres (accentuées inclues) et espaces uniquement."
+        }
+    },
+    "Stat": {
+        "name": {
+            "min": 2,
+            "max": 50,
+            "pattern": "/^[\\w\\s%+]{2,50}$/u",
+            "message": "2 à 50 lettres, chiffres, espaces, % ou + uniquement."
+        }
+    },
+    "CharJewelImage": {
+        "name": {
+            "min": 3,
+            "max": 100,
+            "pattern": "/^[\\p{L}' ]{3,100}$/u",
+            "message": "3 à 100 lettres (et accent) et espaces uniquement."
+        },
+        "path": {
+            "min": 3,
+            "max": 255,
+            "pattern": "/^[A-Za-z\/\\-_]+$/u",
+            "message": "Lettres non accentuées, / - et _"
+        }
+    },
+    "Element": {
+        "name": {
+            "min": 3,
+            "max": 10,
+            "pattern": "/^[\\p{L}]{3,10}$/u",
+            "message": "3 à 10 lettres (accentuées ou non) uniquement !"
+        },
+        "path": {
+            "min": 3,
+            "max": 255,
+            "pattern": "/^[A-Za-z\/\\-_]+$/u",
+            "message": "Lettres (sans accents) / - et _ autorisées !"
+        }
+    }
+}
